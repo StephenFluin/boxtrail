@@ -6,35 +6,18 @@ export function addBanner(statusText?: string): void {
   console.log('Adding azad_banner');
   const a = document.createElement('div');
   a.setAttribute('class', 'azad_banner');
-  a.setAttribute('title', 'show that we are doing stuff');
+  a.setAttribute('role', 'status');
   a.innerHTML = `
-<h2>Scraping Amazon order history</h2>
-<div class="azad_banner_status"></div>
-<table>
-  <tr>
-    <td>
-      Your results table should appear on this tab, and this message should
-      disappear when all the scraped data has been filled in.
-      <br/>
-      Until then, you can follow progress by...
-      <ul>
-        <li>observing the orange and blue progress_bar bar above.</li>
-        <li>
-          opening the control popup and looking at the task state counts.
-          The counts are shown on the right hand side of the pane, next to the
-          orange status box.
-        </li>
-    </td>
-  </tr>
-</table>
+<h2>Building your order report</h2>
+<p class="azad_banner_status"></p>
+<p class="azad_banner_hint">
+  Your table will appear on this tab when it's ready. Keep this tab open;
+  you can follow progress here or in the extension's popup.
+</p>
   `;
 
   parent.insertBefore(
     a,
-    parent.firstChild
-  );
-  parent.insertBefore(
-    document.createElement('br'),
     parent.firstChild
   );
   if (statusText) {

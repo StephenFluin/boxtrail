@@ -11,15 +11,45 @@ import { ScrapeSnapshot, ScrapeState } from './scrape';
 
 interface BackgroundMessage {
   action: string;
-  statistics?: {
-    QUEUED_COUNT: number;
-    RUNNING_COUNT: number;
-    [key: string]: number;
-  };
+  statistics?: Record<string, number>;
   purpose?: string;
   active_label?: string;
   scrape?: ScrapeSnapshot;
 }
+
+type StatusTone = 'idle' | 'running' | 'success' | 'error';
+
+// What each report gives you, shown under the report picker. The examples
+// all use the same order so the reports are easy to compare.
+const TABLE_TYPE_HINTS: Record<string, {summary: string, example: string}> = {
+  items: {
+    summary: 'One row per product line, with quantity, unit price, ' +
+      'description and ASIN. Best for finding what you bought.',
+    example: 'An order of a kettle and two mugs, sent in two boxes, is ' +
+      '2 rows: the kettle, $34.99, and the mugs, 2 × $9.99.',
+  },
+  orders: {
+    summary: 'One row per order, with its date, total, shipping, tax, ' +
+      'refunds and payment method. Best for totals and budgeting.',
+    example: 'The kettle and two mugs order is 1 row, with the order ' +
+      'total of $54.97.',
+  },
+  shipments: {
+    summary: 'One row per package, with delivery status and tracking ' +
+      'number. Best for checking deliveries.',
+    example: 'The kettle and two mugs order is 2 rows, one for each box ' +
+      'and its tracking number.',
+  },
+  transactions: {
+    summary: 'One row per card charge or refund, with the date, amount, ' +
+      'card and linked orders. Best for matching your card statement. ' +
+      'Amazon keeps less history for these than for orders.',
+    example: 'The kettle and two mugs order may be 2 rows if Amazon ' +
+      'charged your card once per box.',
+  },
+};
+
+let scraping = false;
 
 $(document).ready(function() {
   $('body').on(
@@ -36,74 +66,106 @@ $(document).ready(function() {
   );
 });
 
-function updateStateText(state_string: string) {
-  console.log('updateStateText', state_string);
-  $('#azad_state').text(state_string);
+function setStatus(tone: StatusTone, text: string, phase: string = ''): void {
+  console.log('setStatus', tone, text, phase);
+  $('#azad_info').attr('data-tone', tone);
+  $('#azad_state').text(text);
+  $('#azad_phase').text(phase);
+}
+
+function capitalise(s: string): string {
+  return s.length ? s[0].toUpperCase() + s.slice(1) : s;
+}
+
+function updateProgress(stats: Record<string, number> | null): void {
+  const meter = $('#azad_progress');
+  const n = (k: string) => stats?.[k] ?? 0;
+  const total = n('COMPLETED_COUNT') + n('RUNNING_COUNT') + n('QUEUED_COUNT');
+  if (!scraping || total == 0) {
+    meter.addClass('hidden');
+    return;
+  }
+  const percent = Math.round(100 * n('COMPLETED_COUNT') / total);
+  meter.removeClass('hidden').attr('aria-valuenow', String(percent));
+  meter.children().first().css('width', `${percent}%`);
+}
+
+function setScraping(isScraping: boolean): void {
+  scraping = isScraping;
+  if (!isScraping) {
+    updateProgress(null);
+  }
+  $('#azad_stop').toggleClass('hidden', !isScraping);
+  $('#azad_clear_cache, #azad_force_logout').prop('disabled', isScraping);
+  $('.azad_year_button, .azad_months_button').prop('disabled', isScraping);
 }
 
 function activateIdle(): void {
-  console.log('activateIdle');
-  actionsShowOnly(['azad_clear_cache', 'azad_force_logout', 'azad_hide_controls']);
+  setScraping(false);
 }
 
-function activateScrapingUI(years: number[] | string | undefined): void {
-  console.log('activateScrapingUI');
-  actionsShowOnly(['azad_stop', 'azad_hide_controls']);
-  try {
-    const yearsText = typeof years !== 'undefined'
-      ? (Array.isArray(years) ? years.join(',') : years)
-      : '';
-    updateStateText('scraping ' + yearsText);
-  } catch (ex) {
-    console.log('control.activateScrapingUI blew up with: ', ex);
+function activateScrapingUI(label: string, phase: string = ''): void {
+  if (!scraping) {
+    $('#azad_statistics').text('');
   }
-}
-
-function activateDone(purpose: string | undefined): void {
-  console.log('activateDone');
-  actionsShowOnly([
-    'azad_clear_cache', 'azad_force_logout', 'azad_hide_controls'
-  ]);
-  updateStateText(purpose || '');
-}
-
-function actionsShowOnly(button_ids: string[]): void {
-  $('.azad_action').addClass('hidden');
-  button_ids.forEach( id => $('#' + id).removeClass('hidden') );
+  setScraping(true);
+  setStatus(
+    'running',
+    label ? `Building report: ${label}` : 'Building report',
+    capitalise(phase),
+  );
 }
 
 function showNormalPage(): void {
-  pagesShowOnly(['azad_page_actions', 'azad_page_default']);
-}
-
-function pagesShowOnly(button_ids: string[]): void {
-  $('.azad_control_page').addClass('hidden');
-  button_ids.forEach( id => $('#' + id).removeClass('hidden') );
+  $('.azad_control_page').removeClass('hidden');
 }
 
 function handleScrapeState(scrape: ScrapeSnapshot): void {
   switch (scrape.state) {
     case ScrapeState.STARTING:
     case ScrapeState.RUNNING:
-      activateScrapingUI(scrape.label);
-      if (scrape.progress.phase) {
-        updateStateText(`${scrape.label}: ${scrape.progress.phase}`);
-      }
+      activateScrapingUI(scrape.label, scrape.progress.phase);
       break;
     case ScrapeState.COMPLETED:
-      activateDone(scrape.label);
+      activateIdle();
+      setStatus(
+        'success',
+        `Report ready: ${scrape.label}`,
+        'It is in your Amazon tab.',
+      );
       break;
     case ScrapeState.ABORTED:
       activateIdle();
-      updateStateText('Scrape cancelled');
+      setStatus('idle', `Stopped: ${scrape.label}`);
       break;
     case ScrapeState.FAILED:
       activateIdle();
-      updateStateText(
-        scrape.error ? `Scrape failed: ${scrape.error}` : 'Scrape failed'
+      setStatus(
+        'error',
+        `Report failed: ${scrape.label}`,
+        scrape.error
+          ? `${capitalise(scrape.error)}. Reload your Amazon tab and try again.`
+          : 'Reload your Amazon tab and try again.',
       );
       break;
   }
+}
+
+function formatStatistics(stats: Record<string, number>): string {
+  const n = (k: string) => stats[k] ?? 0;
+  const parts = [
+    `${n('COMPLETED_COUNT')} done`,
+    `${n('RUNNING_COUNT')} in progress`,
+    `${n('QUEUED_COUNT')} queued`,
+  ];
+  if (n('CACHE_HIT_COUNT')) {
+    parts.push(`${n('CACHE_HIT_COUNT')} from cache`);
+  }
+  const errors = n('ERROR_COUNT') + n('LIST_PAGE_FAILURE_COUNT');
+  if (errors) {
+    parts.push(`${errors} ${errors == 1 ? 'error' : 'errors'}`);
+  }
+  return parts.join(', ');
 }
 
 let background_port: chrome.runtime.Port|null = null;
@@ -122,10 +184,8 @@ function connectToBackground() {
       case 'statistics_update':
         console.info('control got statistics update');
         if (msg.statistics) {
-          const text = Object.entries(msg.statistics)
-          .map(([k,v]) => {return k + ':' + v;})
-          .join('; ');
-          $('#azad_statistics').text(text);
+          $('#azad_statistics').text(formatStatistics(msg.statistics));
+          updateProgress(msg.statistics);
         }
         break;
       case 'scrape_state':
@@ -136,10 +196,14 @@ function connectToBackground() {
         break;
       case 'scrape_refused':
         {
-          const activeLabel = msg.active_label || 'another scrape';
+          const activeLabel = msg.active_label || 'another report';
           console.info('control got scrape_refused message:', activeLabel);
           activateScrapingUI(activeLabel);
-          updateStateText(`Already scraping ${activeLabel} — click Stop to cancel`);
+          setStatus(
+            'running',
+            `Already building: ${activeLabel}`,
+            'Stop it to start a different report.',
+          );
         }
         break;
       default:
@@ -158,8 +222,7 @@ function startPeriodsLoop(): void {
       const months = newPeriods.filter(p => (p <= 12));
       const years = newPeriods.filter(p => (p >= 2000));
       oldPeriods = newPeriods;
-      showMonthsButtons(months);
-      showYearButtons(years);
+      showPeriodButtons(months, years);
     }
   }
 
@@ -167,30 +230,26 @@ function startPeriodsLoop(): void {
   setInterval(checkPeriods, 1000);
 }
 
-function postToBackground(msg: Record<string, unknown>, label: string): void {
-  if (!background_port) {
-    console.warn(`${label}: background_port not set`);
-    return;
-  }
-
-  try {
-    console.log(label);
-    background_port.postMessage(msg);
-  } catch (ex) {
-    console.warn(`${label} failed:`, ex);
+function postToBackground(action: string): void {
+  if (background_port) {
+    console.log(action, 'clicked');
+    background_port.postMessage({action});
+  } else {
+    console.warn(action, 'clicked, but I have no background port');
   }
 }
 
 function registerActionButtons() {
   try {
-    const simpleActions: [string, string, string][] = [
-      ['#azad_clear_cache', 'clear_cache', 'clear cache clicked'],
-      ['#azad_force_logout', 'force_logout', 'force logout clicked'],
-    ];
+    $('#azad_clear_cache').on('click', () => {
+      postToBackground('clear_cache');
+      setStatus('idle', 'Cache cleared', 'The next report will fetch everything again.');
+    });
 
-    for (const [selector, action, label] of simpleActions) {
-      $(selector).on('click', () => postToBackground({ action }, label));
-    }
+    $('#azad_force_logout').on('click', () => {
+      postToBackground('force_logout');
+      setStatus('idle', 'Signing out of Amazon', 'Check your Amazon tab.');
+    });
 
     $('#azad_stop').on('click', () => {
       console.log('stop clicked');
@@ -206,88 +265,102 @@ function registerActionButtons() {
   }
 }
 
-function registerPageButtons(): void {
-  showNormalPage();
+function registerTableTypeHint(): void {
+  async function update(): Promise<void> {
+    const checked = document.querySelector<HTMLInputElement>(
+      '.azad_table_type:checked');
+    const tableType = checked?.id.replace('azad_show_', '') ??
+      await settings.getString('azad_table_type');
+    const hint = TABLE_TYPE_HINTS[tableType];
+    const elem = document.getElementById('azad_table_type_hint');
+    if (!elem) {
+      return;
+    }
+    elem.replaceChildren();
+    if (hint) {
+      const example = document.createElement('span');
+      example.className = 'azad_hint_example';
+      example.textContent = 'Example: ' + hint.example;
+      elem.append(hint.summary, example);
+    }
+  }
+  $('.azad_table_type').on('change', () => void update());
+  void update();
 }
 
-function renderPeriodButtons(
-  buttonClass: string,
-  values: number[],
-  formatLabel: (v: number) => string,
-  handler: (evt: JQuery.TriggeredEvent<HTMLElement, undefined, HTMLElement, HTMLElement>) => Promise<void>,
-): void {
-  $(`.${buttonClass}`).remove();
-  values.forEach(v => {
-    $('#azad_year_list').append(
-      `<button class="${buttonClass}" value="${v}">${formatLabel(v)}</button>`
-    );
-  });
-  $(`.${buttonClass}`).on('click', handler);
+function makePeriodButton(
+  cls: string,
+  value: number,
+  text: string,
+  ariaLabel: string,
+  handler: (evt: JQuery.TriggeredEvent<HTMLElement, undefined, HTMLElement, HTMLElement>) => void,
+): JQuery<HTMLElement> {
+  return $('<button type="button"></button>')
+    .addClass(cls)
+    .attr('value', String(value))
+    .attr('aria-label', ariaLabel)
+    .text(text)
+    .prop('disabled', scraping)
+    .on('click', handler);
 }
 
-function showYearButtons(years: number[]) {
-  console.log('show year buttons', years);
+function showPeriodButtons(month_counts: number[], years: number[]): void {
+  console.log('show period buttons', month_counts, years);
+  const list = $('#azad_year_list').empty();
   maybeShowMissingYearsMessage(years.length > 0);
-  renderPeriodButtons(
-    'azad_year_button',
-    years.sort().reverse(),
-    year => String(year),
-    handleYearClick,
-  );
+
+  if (month_counts.length) {
+    list.append($('<div class="azad_period_group_label">Recent</div>'));
+    [...month_counts].sort((a, b) => a - b).forEach(m => {
+      const text = m == 1 ? '1 month' : `${m} months`;
+      list.append(makePeriodButton(
+        'azad_months_button', m, text, `Last ${text}`, handleMonthsClick));
+    });
+  }
+
+  if (years.length) {
+    list.append($('<div class="azad_period_group_label">By year</div>'));
+    [...years].sort((a, b) => b - a).forEach(year => {
+      list.append(makePeriodButton(
+        'azad_year_button', year, String(year), `Year ${year}`, handleYearClick));
+    });
+  }
 }
 
 function maybeShowMissingYearsMessage(gotSomeYears: boolean) {
-  document
-    .getElementById('azad_year_missing_message')!
-    .innerHTML = gotSomeYears ?
-      '' :
-      '<span>No scrapeable years found. ' +
-      'It is likely you don\'t have a tab open that ' +
-      'can see your amazon orders or it hasn\'t had enough time to find the ' +
-      'available years yet. ' +
-      'It needs to be open on your chosen ' +
-      'amazon country site, <b>and</b> logged in to your account.</span>' +
-      '<br/>' +
-      'See <a href="https://github.com/philipmulcahy/azad/issues/280">' +
-      'this article</a> for more.';
-}
-
-function showMonthsButtons(month_counts: number[]): void {
-  console.log('show month buttons', month_counts);
-  renderPeriodButtons(
-    'azad_months_button',
-    month_counts.sort(),
-    month_count => `${month_count}m`,
-    handleMonthsClick,
-  );
-}
-
-async function startScrape(
-  uiLabel: number[],
-  payload: Record<string, unknown>,
-  logLabel: string,
-): Promise<void> {
-  activateScrapingUI(uiLabel);
-  const tableType = await settings.getString('azad_table_type');
-  postToBackground(
-    {
-      ...payload,
-      table_type: tableType,
-      client: 'Azad UI',
-    },
-    logLabel,
-  );
+  const elem = document.getElementById('azad_year_missing_message')!;
+  elem.innerHTML = '';
+  if (gotSomeYears) {
+    return;
+  }
+  const text = document.createElement('p');
+  text.textContent =
+    'No order years found yet. Open your orders page on your Amazon site, ' +
+    'make sure you are signed in, and give it a few seconds.';
+  elem.appendChild(text);
 }
 
 async function handleYearClick(evt: JQuery.TriggeredEvent<HTMLElement, undefined, HTMLElement, HTMLElement>) {
-  const button = evt.target as HTMLButtonElement;
+  const button = evt.currentTarget as HTMLButtonElement;
   const year: number = parseInt(button.value);
   const years: number[] = [year];
-  await startScrape(
-    years,
-    { action: 'scrape_years', years },
-    `sending scrape_years ${year} message`,
-  );
+  activateScrapingUI(String(year), 'starting');
+  const tableType = await settings.getString('azad_table_type');
+  if (background_port) {
+    console.log('sending scrape_years', year, 'message');
+    try {
+      background_port.postMessage({
+        action: 'scrape_years',
+        years: years,
+        table_type: tableType,
+        client: 'Boxtrail UI',
+      });
+    } catch (ex) {
+      console.log(ex);
+    }
+  } else {
+    console.warn('background_port not set');
+  }
 }
 
 function setVersion() {
@@ -301,34 +374,49 @@ function setVersion() {
 }
 
 async function handleMonthsClick(evt: JQuery.TriggeredEvent<HTMLElement, undefined, HTMLElement, HTMLElement>) {
-  const button = evt.target as HTMLButtonElement;
+  const button = evt.currentTarget as HTMLButtonElement;
   const month_count = Number(button.value);
   const end_date = new Date();
   const start_date = util.subtract_months(end_date, month_count);
-  await startScrape(
-    [month_count],
-    { action: 'scrape_range', start_date, end_date },
-    `sending scrape_range ${start_date} ${end_date} message`,
+  activateScrapingUI(
+    month_count == 1 ? 'last month' : `last ${month_count} months`,
+    'starting',
   );
+  const tableType = await settings.getString('azad_table_type');
+  if (background_port) {
+    console.log('sending scrape_range', start_date, end_date, 'message');
+    background_port.postMessage({
+      action: 'scrape_range',
+      start_date: start_date,
+      end_date: end_date,
+      table_type: tableType,
+      client: 'Boxtrail UI',
+    });
+  } else {
+    console.warn('background_port not set');
+  }
 }
 
 function handleStopClick() {
-  postToBackground({ action: 'abort' }, 'sending abort message');
+  if (background_port) {
+    background_port.postMessage({action: 'abort'});
+  }
   activateIdle();
-  updateStateText('Scrape cancelled');
+  setStatus('idle', 'Stopped');
 }
 
-function init() {
+async function init() {
   settings.startMonitoringSettingsStorage();
   settings.initialiseUi();
-  settings.registerTableTypeRadioButtons();
+  await settings.registerTableTypeRadioButtons();
   console.log('init');
   setVersion();
   activateIdle();
   connectToBackground();
   registerActionButtons();
-  registerPageButtons();
+  registerTableTypeHint();
+  showNormalPage();
   startPeriodsLoop();
 }
 
-$(document).ready( () => init() );
+$(document).ready( () => void init() );

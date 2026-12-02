@@ -17,6 +17,9 @@ import * as stats from './statistics';
 import * as table_config from './table_config';
 import * as util from './util';
 
+const PLAIN_TABLE_BUTTON = 'Switch to plain table';
+const INTERACTIVE_TABLE_BUTTON = 'Switch to interactive table';
+
 'use strict';
 
 // TODO remove references to settings module from this file,
@@ -357,9 +360,10 @@ async function reallyDisplay(
     if (beautiful) {
       datatable_wrap.destroy();
     }
-    util.removeButton(beautiful ? 'data table' : 'plain table');
+    util.removeButton(
+      beautiful ? INTERACTIVE_TABLE_BUTTON : PLAIN_TABLE_BUTTON);
     util.addButton(
-      beautiful ? 'plain table' : 'data table',
+      beautiful ? PLAIN_TABLE_BUTTON : INTERACTIVE_TABLE_BUTTON,
       () => display(
         Promise.resolve(entities),
         tableType,
@@ -391,7 +395,7 @@ function addCsvButton(
   tableType: string,
   getBackgroundPort: ()=>Promise<chrome.runtime.Port | null>,
 ): void {
-  const title = "download spreadsheet ('.csv')";
+  const title = 'Download CSV';
 
   util.addButton(
     title,
@@ -439,9 +443,9 @@ export async function display(
     beautiful = false;
 
     notice.showNotificationBar(
-      `500 or more ${tableType} found. That's a lot!\n` +
-      'We\'ll start you off with a plain table to make display faster.\n' +
-      'You can click the blue "datatable" button to restore sorting, filtering etc.',
+      `Found ${entities.length} ${tableType}, so this is a plain table to ` +
+      'keep the page responsive. ' +
+      `Click "${INTERACTIVE_TABLE_BUTTON}" to sort and filter.`,
       document
     );
   }
@@ -473,7 +477,7 @@ export function dumpOrderDiagnostics(
 
   if (!order) {
     window.alert(
-      `This is a message from Amazon Order History Reporter, not Amazon.\nOrder data not (yet) available.\nTo build an order dump file I need to have loaded the order on one of the order-focussed output tables:\n1. Click one of the first three radio buttons\n2. Scrape the year that has your chosen order (${order_id}) in it\n3. Retry the dump file generation for ${order_id} on the resulting table.`
+      `This is a message from Boxtrail, not Amazon.\nOrder data not (yet) available.\nTo build an order dump file I need to have loaded the order on one of the order-focussed output tables:\n1. In the popup, choose the Orders, Items or Shipments report\n2. Build the report for the year that has your chosen order (${order_id}) in it\n3. Retry the dump file generation for ${order_id} on the resulting table.`
     );
 
     return;

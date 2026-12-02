@@ -88,6 +88,8 @@ const chrome_extension_options = {
                 { from: "src/html/popup.html" },
                 { from: "src/img/icon128.png" },
                 { from: "src/img/icon48.png" },
+                { from: "src/img/icon32.png" },
+                { from: "src/img/icon16.png" },
                 { from: "src/img/sort_asc.png" },
                 { from: "src/img/sort_both.png" },
                 { from: "src/img/sort_desc.png" },

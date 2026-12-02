@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Master icon (48px and up). 96px artwork centred in a 128px canvas, per
+       Chrome Web Store guidance. An order table: orange header row over the
+       double blue rule, then rows of cells. -->
+  <rect x="16" y="16" width="96" height="96" rx="22" fill="#1d2b4a"/>
+  <rect x="31" y="32" width="66" height="15" rx="4" fill="#f29a1f"/>
+  <rect x="31" y="51" width="66" height="2" rx="1" fill="#8fa8f5"/>
+  <rect x="31" y="56" width="66" height="2" rx="1" fill="#8fa8f5"/>
+  <rect x="31" y="65" width="18" height="9" rx="3" fill="#ffffff" fill-opacity="0.55"/>
+  <rect x="54" y="65" width="43" height="9" rx="3" fill="#ffffff"/>
+  <rect x="31" y="81" width="18" height="9" rx="3" fill="#ffffff" fill-opacity="0.55"/>
+  <rect x="54" y="81" width="31" height="9" rx="3" fill="#ffffff"/>
+</svg>

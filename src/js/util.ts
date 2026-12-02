@@ -150,13 +150,28 @@ export function addButton(
         button_class = 'azad_default_button';
     }
     a.innerText = name;
+    a.setAttribute('type', 'button');
     a.setAttribute('class', button_class);
     a.setAttribute('button_name', name);
     a.onclick = cb;
-    document.body.insertBefore(
-        a,
-        document.body.firstChild
-    );
+    getToolbar().appendChild(a);
+}
+
+// Buttons live together in one toolbar at the top of the page, in the order
+// they were added.
+function getToolbar(): HTMLElement {
+    const id = 'azad_toolbar';
+    const existing = document.getElementById(id);
+    if (existing) {
+        return existing;
+    }
+    const toolbar = document.createElement('div');
+    toolbar.id = id;
+    toolbar.setAttribute('class', 'azad_toolbar');
+    toolbar.setAttribute('role', 'toolbar');
+    toolbar.setAttribute('aria-label', 'Order report actions');
+    document.body.insertBefore(toolbar, document.body.firstChild);
+    return toolbar;
 }
 
 export function removeButton(name: string) {

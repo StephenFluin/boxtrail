@@ -196,7 +196,7 @@ describe('iframe-worker fetchURL and sign-in fast-fail', () => {
     await iframeWorker.handleInstructionsResponse({
       action: 'scrape_transactions',
       years: ['2025'],
-      client: 'Azad UI',
+      client: 'Boxtrail UI',
       scrape_id: 'scrape-100',
     });
 
@@ -229,7 +229,7 @@ describe('iframe-worker fetchURL and sign-in fast-fail', () => {
     await iframeWorker.handleInstructionsResponse({
       action: 'scrape_transactions',
       years: ['2025'],
-      client: 'Azad UI',
+      client: 'Boxtrail UI',
       scrape_id: 'scrape-101',
     });
 

@@ -22,14 +22,14 @@ export function addProgressBar(
 
     console.log('Adding progress indicator');
 
-    const border_width = 2;
-    const inner_width = 250;
-    const outer_width = 2*border_width + inner_width;
-
     const a = parent_element.ownerDocument.createElement('div');
     a.setAttribute('class', 'azad_progress_bar');
-    a.setAttribute('title', 'how far through the scraping process we are');
-    a.setAttribute('style', 'width:' + outer_width + 'px');
+    a.setAttribute('title', 'Report progress');
+    a.setAttribute('role', 'progressbar');
+    a.setAttribute('aria-label', 'Report progress');
+    a.setAttribute('aria-valuemin', '0');
+    a.setAttribute('aria-valuemax', '100');
+    a.setAttribute('aria-valuenow', '0');
     parent_element.insertBefore(
         a,
         document.body.firstChild
@@ -44,10 +44,11 @@ export function addProgressBar(
     );
 
     const set_fraction_done = function(fraction: number) {
-        const width = Math.trunc(inner_width * fraction);
         const percent_string = '' + Math.trunc(fraction * 100 + 0.005) + '%';
-        b.setAttribute('style', 'width:' + width + 'px');
+        b.setAttribute('style', 'width:' + (fraction * 100).toFixed(1) + '%');
         b.setAttribute('title', percent_string);
+        a.setAttribute('aria-valuenow', String(Math.trunc(fraction * 100)));
+        a.setAttribute('title', 'Report progress: ' + percent_string);
     };
 
     return {

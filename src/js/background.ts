@@ -177,7 +177,7 @@ function describeScrape(scrapeMsg: ScrapeMessage): string {
   }
 
   if (scrapeMsg.start_date && scrapeMsg.end_date) {
-    return `${String(scrapeMsg.start_date).slice(0, 10)} -> ${String(scrapeMsg.end_date).slice(0, 10)}`;
+    return `${String(scrapeMsg.start_date).slice(0, 10)} to ${String(scrapeMsg.end_date).slice(0, 10)}`;
   }
 
   return scrapeMsg.table_type ?? 'scrape';
@@ -434,7 +434,7 @@ function handleMessageFromContentScript(
 }
 
 async function handleStartScrape(msg: ScrapeMessage): Promise<void> {
-  const table_type = msg.table_type || 'orders';
+  const table_type = msg.table_type || 'items';
   const isTransactions = table_type == 'transactions';
   const guid = isTransactions ? uuidv4() : undefined;
   const label = describeScrape(msg);

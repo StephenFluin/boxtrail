@@ -39,21 +39,8 @@ function getElementsByKey(): Record<string, HTMLElement> {
   return key_to_elem;
 }
 
-function reflow(elem: HTMLElement) {
-  // force reflow and redraw
-  void(elem.offsetHeight);
-  // second attempt
-  location.reload();
-}
-
-function updateCheckBoxElement(elem: HTMLElement, value: boolean) {
-  console.info('settings.updateElem(...)');
-  if (value) {
-    elem.setAttribute('checked', 'true');
-  } else {
-    elem.removeAttribute('checked');
-  }
-  reflow(elem);
+function setChecked(elem: HTMLElement, value: boolean) {
+  (elem as HTMLInputElement).checked = value;
 }
 
 async function updateCheckboxElements(
@@ -68,11 +55,7 @@ async function updateCheckboxElements(
     const elem = elements[key];
     if (elem) {
       console.info('settings.updateCheckboxElements(...)', key, value);
-      if (value) {
-        elem.setAttribute('checked', 'true');
-      } else {
-        elem.removeAttribute('checked');
-      }
+      setChecked(elem, value);
     }
   }
   return;
@@ -85,14 +68,10 @@ async function setCheckboxElemClickHandlers(
   for( const key of Object.keys(key_to_elem) ) {
     const elem = key_to_elem[key];
     if (elem) {
-      elem.onclick = async function() {
-        let value: boolean = await getBoolean(key);
-        value = value ? false : true;
-        await storeBoolean(key, value);
-        if (elem) {
-          updateCheckBoxElement(elem, value);
-        }
-      };
+      // The browser has already toggled the checkbox by the time this runs.
+      elem.addEventListener('change', () => {
+        void storeBoolean(key, (elem as HTMLInputElement).checked);
+      });
     }
   }
 }
@@ -112,7 +91,7 @@ export async function registerTableTypeRadioButtons() {
       'transactions',
     ].includes(initial_table_type)
   ) {
-    initial_table_type = 'orders';
+    initial_table_type = 'items';
     await storeString(SETTINGS_KEY, initial_table_type);
   }
 
@@ -122,36 +101,37 @@ export async function registerTableTypeRadioButtons() {
       const id = elem.getAttribute('id');
       console.log('for azad_table_type got', initial_table_type);
       if ('azad_show_' + initial_table_type == id) {
-        elem.setAttribute('checked', 'checked');
+        setChecked(elem as HTMLElement, true);
       }
     }
   );
 
-  async function permitted_radio_button_click_handler(evt: Event) {
+  async function radio_button_change_handler(evt: Event) {
     try {
       const clicked = evt.target as Element;
       const target_id = clicked.getAttribute('id');
       const table_type = target_id!.replace('azad_show_', '');
-      clicked.setAttribute('checked', 'checked');
       await storeString(SETTINGS_KEY, table_type);
       if (table_type == 'shipments') {
         const show_shipment_info = await getBoolean('show_shipment_info');
         if (!show_shipment_info) {
           // They're asking for the shipments table, so they might be confused
           // if most/all of the shipment related columns are missing.
+          const checkbox = document.getElementById('show_shipment_info');
+          if (checkbox) {
+            setChecked(checkbox, true);
+          }
           await storeBoolean('show_shipment_info', true);
         }
       }
-      reflow(clicked!.parentElement!.parentElement as HTMLElement);
     } catch (ex) {
       console.warn('failed during handling table type radio button event', ex);
     }
   }
 
-  // Set up click listeners
   radio_buttons.forEach(
     btn => {
-      btn.addEventListener('click', permitted_radio_button_click_handler);
+      btn.addEventListener('change', radio_button_change_handler);
     }
   );
 }

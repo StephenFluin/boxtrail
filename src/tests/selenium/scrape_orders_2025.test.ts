@@ -2,7 +2,7 @@ import { initDriver, SeleniumContext } from './driver';
 import { setupAndClearCache } from './scrape_helpers';
 import { By, until, WebDriver } from 'selenium-webdriver';
 
-describe('Amazon Order History Reporter E2E Orders Scrape', () => {
+describe('Boxtrail E2E Orders Scrape', () => {
   let ctx: SeleniumContext;
   let driver: WebDriver;
 

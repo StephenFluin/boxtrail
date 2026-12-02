@@ -315,8 +315,7 @@ function handleMessageFromBackgroundToRootContentPage(msg: Record<string, unknow
       break;
     case 'clear_cache':
       notice.showNotificationBar(
-        'Amazon Order History Reporter Chrome' +
-          ' Extension\n\n' +
+        'Boxtrail extension\n\n' +
           'Cache cleared',
         document
       );
@@ -347,7 +346,7 @@ async function initialiseContentScript(): Promise<void> {
     return;
   }
 
-  console.log('Amazon Order History Reporter content script initialising');
+  console.log('Boxtrail content script initialising');
   console.log(git_hash.text());
 
   if (pageType.isWorker()) {

@@ -21,13 +21,13 @@ export function checkSigninRedirect(
 
 export function alertPartiallyLoggedOutAndOpenLoginTab(url: string): void {
   notice.showNotificationBar(
-    'Amazon Order History Reporter Chrome Extension\n\n' +
+    'Boxtrail extension\n\n' +
     'It looks like you might have been logged out of Amazon.\n' +
     'Sometimes this can be "partial" - some types of order info stay ' +
     'logged in and some do not.\n' +
     'I will now attempt to open a new tab with a login prompt. Please ' +
     'use it to login,\n' +
-    'and then retry your chosen orange button.',
+    'and then build your report again.',
     document
   );
 

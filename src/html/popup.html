@@ -1,126 +1,131 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" >
+<!DOCTYPE html>
+<html lang="en">
   <head>
-    <title>Amazon Order History Reporter: Control Panel</title>
+    <meta charset="utf-8" />
+    <title>Boxtrail</title>
     <link rel="stylesheet" type="text/css" href="./popup.css" />
     <script src="control.bundle.js"></script>
   </head>
   <body>
-    <div id="azad_page_actions" class="azad_control_page">
-      <div id="azad_actions">
-        <table width="100%">
+    <header class="azad_header">
+      <svg class="azad_logo" viewBox="31 32 66 58" width="22" height="20"
+           aria-hidden="true">
+        <rect x="31" y="32" width="66" height="15" rx="4" fill="#f29a1f"/>
+        <rect x="31" y="51" width="66" height="2" rx="1" fill="#8fa8f5"/>
+        <rect x="31" y="56" width="66" height="2" rx="1" fill="#8fa8f5"/>
+        <rect x="31" y="65" width="18" height="9" rx="3" fill="#fff" fill-opacity="0.55"/>
+        <rect x="54" y="65" width="43" height="9" rx="3" fill="#fff"/>
+        <rect x="31" y="81" width="18" height="9" rx="3" fill="#fff" fill-opacity="0.55"/>
+        <rect x="54" y="81" width="31" height="9" rx="3" fill="#fff"/>
+      </svg>
+      <h1>Boxtrail</h1>
+      <button type="button" class="azad_icon_button" id="azad_hide_controls"
+              aria-label="Close" title="Close">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path d="M4 4l8 8M12 4l-8 8" />
+        </svg>
+      </button>
+    </header>
+
+    <main id="azad_page_default" class="azad_control_page">
+      <section class="azad_section" aria-labelledby="azad_report_heading">
+        <h2 id="azad_report_heading">Report</h2>
+        <div id="azad_table_type_setting" class="azad_segmented"
+             role="radiogroup" aria-labelledby="azad_report_heading">
+          <input type="radio" class="azad_table_type"
+                 id="azad_show_items" name="table_type"/>
+          <label for="azad_show_items">Items</label>
+          <input type="radio" class="azad_table_type"
+                 id="azad_show_orders" name="table_type"/>
+          <label for="azad_show_orders">Orders</label>
+          <input type="radio" class="azad_table_type"
+                 id="azad_show_shipments" name="table_type"/>
+          <label for="azad_show_shipments">Shipments</label>
+          <input type="radio" class="azad_table_type"
+                 id="azad_show_transactions" name="table_type"/>
+          <label for="azad_show_transactions">Transactions</label>
+        </div>
+        <p class="azad_hint" id="azad_table_type_hint"></p>
+      </section>
+
+      <section class="azad_section" aria-labelledby="azad_period_heading">
+        <h2 id="azad_period_heading">Time period</h2>
+        <p class="azad_hint">Choose a period to start building the report in
+          your Amazon tab.</p>
+        <div id="azad_year_missing_message"></div>
+        <div id="azad_year_list" class="azad_period_grid"></div>
+      </section>
+
+      <section id="azad_info" class="azad_status" data-tone="idle"
+               aria-live="polite">
+        <div class="azad_status_row">
+          <div id="azad_state">Ready</div>
+          <button type="button" class="azad_action azad_button_danger hidden"
+                  id="azad_stop">Stop</button>
+        </div>
+        <div id="azad_phase"></div>
+        <div id="azad_statistics"></div>
+        <div id="azad_progress" class="hidden" role="progressbar"
+             aria-label="Report progress" aria-valuemin="0"
+             aria-valuemax="100" aria-valuenow="0"><div></div></div>
+      </section>
+
+      <details class="azad_section azad_options">
+        <summary><h2>Options</h2></summary>
+        <table id="azad_settings">
           <tr>
             <td>
-              <input type="button" class="azad_action" id="azad_clear_cache"
-                     value="clear cache" title="empty the query cache"/>
-              <input type="button" class="azad_action" id="azad_force_logout"
-                     value="force logout" title="force Amazon logout"/>
-              <input type="button" class="azad_action" id="azad_stop"
-                     value="stop" title="stop scraping"/>
+              <input type="checkbox" id="show_totals_in_csv"/>
+              <label for="show_totals_in_csv">Add totals row to CSV
+                downloads</label>
             </td>
-            <td align="right">
-              <input type="button" class="azad_action" id="azad_hide_controls"
-                     value="&#x2716" title="hide this popup"/>
-            </td>
-          <tr>
-        </table>
-      </div>
-    </div>
-    <div class="azad_separator"></div>
-    <div id="azad_page_default" class="azad_control_page">
-      <div id="azad_year_missing_message"></div>
-      <div id="azad_year_list"></div>
-      <div class="azad_separator"></div>
-      <div id="azad_info">
-        <table>
+          </tr>
           <tr>
             <td>
-              <div id="azad_state">idle</div>
+              <input type="checkbox" id="show_invoice_links"
+                     aria-describedby="show_invoice_links_hint"/>
+              <label for="show_invoice_links">Show invoice links</label>
+              <p class="azad_hint" id="show_invoice_links_hint">Amazon's
+                invoice links are often missing or broken.</p>
             </td>
+          </tr>
+          <tr>
             <td>
-              <div id="azad_statistics"></div>
+              <input type="checkbox" id="show_category_in_items_view"
+                     aria-describedby="show_category_hint"/>
+              <label for="show_category_in_items_view">Show category in the
+                Items report</label>
+              <p class="azad_hint" id="show_category_hint">Makes reports
+                slower to build.</p>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <input type="checkbox" id="show_shipment_info"/>
+              <label for="show_shipment_info">Show shipment and tracking
+                columns</label>
             </td>
           </tr>
         </table>
-      </div>
-      <div class="azad_separator"></div>
-      <div id="azad_help">
-        <a href="https://github.com/philipmulcahy/azad/blob/master/README.md"
-           target="_blank" class="azad_help" id="azad_help">
-            Click HERE if you get incorrect results
-        </a>
-      </div>
-      <div class="azad_separator"></div>
-      <table id="azad_table_type_setting">
-        <tr>
-          <td colspan="3">
-            What do you want to see?
-          </td>
-        </tr>
-        <tr>
-          <td>Orders</td>
-          <td>Items</td>
-          <td>Shipments</td>
-          <td>Transactions</td>
-        </tr>
-        <tr>
-          <td>
-            <input type="radio" class="azad_table_type"
-                   id="azad_show_orders" name="table_type"/>
-          </td>
-          <td>
-            <input type="radio" class="azad_table_type"
-                   id="azad_show_items" name="table_type"/>
-          </td>
-          <td>
-            <input type="radio" class="azad_table_type"
-                   id="azad_show_shipments" name="table_type"/>
-          </td>
-          <td>
-            <input type="radio" class="azad_table_type"
-                   id="azad_show_transactions" name="table_type"
-                   title="Amazon does not seem to keep much transaction history: don't expect it to go back as far as your order history does." />
-          </td>
-        </tr>
-      </table>
-      <table id="azad_settings">
-        <tr>
-          <td>
-          <input type="checkbox" id="show_totals_in_csv">
-          <label for="show_totals_in_csv">Show totals in csv downloads</label>
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <input type="checkbox"
-                   id="show_invoice_links"
-                   title="This feature can be quite unreliable because Amazon puts the links in inconsistent places in their order pages, and quite often even if they're present, they are broken."/>
-            <label for="show_invoice_links">Show invoice links</label>
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <input type="checkbox"
-                   id="show_category_in_items_view"
-                   title="selecting this will slow scraping down"/>
-            <label for="show_category_in_items_view">
-              Show category in item table
-            </label>
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <input type="checkbox"
-                   id="show_shipment_info">
-            <label for="show_shipment_info">Show shipment/tracking columns</label>
-          </td>
-        </tr>
-      </table>
-    </div>
-    </div>
+      </details>
+    </main>
 
-    <div id="azad_version">
-      version id: unknown
-    </div>
+    <footer id="azad_page_actions" class="azad_control_page azad_footer">
+      <div id="azad_actions">
+        <button type="button" class="azad_action azad_button_quiet"
+                id="azad_clear_cache"
+                title="Forget previously fetched orders so the next report fetches everything again">
+          Clear cache
+        </button>
+        <button type="button" class="azad_action azad_button_quiet"
+                id="azad_force_logout"
+                title="Sign out of Amazon in your open Amazon tabs, e.g. to switch accounts">
+          Sign out of Amazon
+        </button>
+      </div>
+      <div class="azad_footer_meta">
+        <div id="azad_version">version unknown</div>
+      </div>
+    </footer>
   </body>
 </html>
