@@ -16,7 +16,6 @@ const chrome_extension_options = {
         inject: path.join(__dirname, "src", "js", "inject.ts"),
         background: path.join(__dirname, "src", "js", "background.ts"),
         control: path.join(__dirname, "src", "js", "control.ts"),
-        alltests: path.join(__dirname, "src", "tests", "all.ts"),
     },
     output: {
         path: path.join(__dirname, "build"),
@@ -30,7 +29,14 @@ const chrome_extension_options = {
                 use: [
                     {
                         loader: 'ts-loader',
-                        options: {compilerOptions: {outDir: "./build"}},
+                        options: {
+                            compilerOptions: {outDir: "./build"},
+                            // Type-check only what the extension bundles.
+                            // Otherwise watch mode reports stale errors from
+                            // test files it never re-reads; npm run lint
+                            // checks everything.
+                            onlyCompileBundledFiles: true,
+                        },
                     }
                 ],
             },
@@ -63,12 +69,18 @@ const chrome_extension_options = {
     },
     resolve: {
         extensions: ['.tsx', '.ts', '.js'],
+        alias: {
+            // util.parseStringToDOM only needs jsdom under Node (tests); the
+            // browser has DOMParser. Keep the Node-only library out of the
+            // extension bundles.
+            jsdom: false,
+        },
     },
     plugins: [
         // clean the build folder
         new CleanWebpackPlugin(),
         // expose and write the allowed env vars on the compiled bundle
-        new webpack.EnvironmentPlugin(["NODE_ENV"]),
+        new webpack.EnvironmentPlugin({NODE_ENV: "development"}),
         new CopyWebpackPlugin({
             patterns: [
                 {
@@ -155,7 +167,12 @@ const node_options = {
         // clean the build folder
         new CleanWebpackPlugin(),
         // expose and write the allowed env vars on the compiled bundle
-        new webpack.EnvironmentPlugin(["NODE_ENV"]),
+        new webpack.EnvironmentPlugin({NODE_ENV: "development"}),
+        // Optional native add-ons that jsdom and ws probe for inside
+        // try/catch. Ignoring them makes those probes see "not installed".
+        new webpack.IgnorePlugin({
+            resourceRegExp: /^(canvas|bufferutil|utf-8-validate)$/,
+        }),
     ]
 };
 
