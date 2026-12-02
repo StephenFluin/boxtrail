@@ -3,7 +3,7 @@
   "name": "Amazon Order History Reporter",
   "content_security_policy": {
     "extension_pages":
-      "script-src 'self'; object-src 'self'; connect-src https://extensionpay.com https://azad-extension.co.uk"
+      "script-src 'self'; object-src 'self'; connect-src 'self'"
   },
   "permissions": [
     "contextMenus",
@@ -29,8 +29,7 @@
     "https://www.amazon.ie/",
     "https://www.amazon.it/",
     "https://www.amazon.nl/",
-    "https://www.amazon.sa/",
-    "https://azad-extension.co.uk/"
+    "https://www.amazon.sa/"
   ],
   "content_scripts": [
     {

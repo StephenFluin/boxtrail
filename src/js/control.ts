@@ -17,7 +17,6 @@ interface BackgroundMessage {
     [key: string]: number;
   };
   purpose?: string;
-  authorisation_status?: boolean;
   active_label?: string;
   scrape?: ScrapeSnapshot;
 }
@@ -77,10 +76,6 @@ function showNormalPage(): void {
   pagesShowOnly(['azad_page_actions', 'azad_page_default']);
 }
 
-function showExtensionPay(): void {
-  pagesShowOnly(['azad_page_actions', 'azad_page_extensionpay']);
-}
-
 function pagesShowOnly(button_ids: string[]): void {
   $('.azad_control_page').addClass('hidden');
   button_ids.forEach( id => $('#' + id).removeClass('hidden') );
@@ -133,13 +128,6 @@ function connectToBackground() {
           $('#azad_statistics').text(text);
         }
         break;
-      case 'authorisation_status':
-        {
-          console.info('control got authorisation_status message');
-          const authorised = msg.authorisation_status ?? false;
-          handleAuthorisationMessage(authorised);
-        }
-        break;
       case 'scrape_state':
         if (msg.scrape) {
           console.info('control got scrape_state message:', msg.scrape.state);
@@ -158,9 +146,6 @@ function connectToBackground() {
         console.warn('unknown action: ' + msg.action);
     }
   });
-
-  background_port.postMessage(
-    {action: 'check_feature_authorized', feature_id: 'premium_preview'});
 }
 
 function startPeriodsLoop(): void {
@@ -182,14 +167,6 @@ function startPeriodsLoop(): void {
   setInterval(checkPeriods, 1000);
 }
 
-function handleAuthorisationMessage(authorised: boolean): void {
-  const authorised_html = authorised ?
-    'Preview/Premium features <b>enabled</b>' :
-    'Preview/Premium features <b>disabled</b>';
-
-  $('#azad_extensionpay_status').html(authorised_html);
-}
-
 function postToBackground(msg: Record<string, unknown>, label: string): void {
   if (!background_port) {
     console.warn(`${label}: background_port not set`);
@@ -209,9 +186,6 @@ function registerActionButtons() {
     const simpleActions: [string, string, string][] = [
       ['#azad_clear_cache', 'clear_cache', 'clear cache clicked'],
       ['#azad_force_logout', 'force_logout', 'force logout clicked'],
-      ['#azad_payment_ui_button', 'show_payment_ui', 'show payment UI clicked'],
-      ['#azad_extpay_login_button', 'show_extpay_login_ui', 'show extpay login clicked'],
-      ['#azad_extpay_console_button', 'show_extpay_console', 'show extpay console clicked'],
     ];
 
     for (const [selector, action, label] of simpleActions) {
@@ -234,13 +208,6 @@ function registerActionButtons() {
 
 function registerPageButtons(): void {
   showNormalPage();
-  $('#azad_switch_extensionpay').on('click', () => {
-    showExtensionPay();
-  });
-
-  $('#azad_switch_default').on('click', () => {
-    showNormalPage();
-  });
 }
 
 function renderPeriodButtons(

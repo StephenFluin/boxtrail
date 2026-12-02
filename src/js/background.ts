@@ -3,12 +3,8 @@
 'use strict';
 
 import * as cachestuff from './cachestuff';
-import * as crypto from './crypto';
-import * as extpay from './extpay_client';
 import * as msg from './message_types';
-import * as remoteLog from './remote_log';
 import { ClearedScrapeResult, ScrapeManager, ScrapeSnapshot } from './scrape';
-import * as settings from './settings';
 import * as tabPorts from './tab_ports';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -24,19 +20,9 @@ export interface GetIframeTaskInstructionsMessage {
   guid: string;
 }
 
-export interface RemoteLogMessage {
-  action: 'remote_log_with_user_id';
-  log_msg: Record<string, string>;
-}
-
 export interface RelayToParentMessage {
   action: 'relay_to_parent';
   msg: BackgroundMessage;
-}
-
-export interface CheckFeatureAuthorizedMessage {
-  action: 'check_feature_authorized';
-  feature_id: string;
 }
 
 export interface ScrapeMessage {
@@ -69,9 +55,6 @@ export interface FallbackPayloadMessage {
     | 'remove_iframe_worker'
     | 'keepalive'
     | 'transactions'
-    | 'show_payment_ui'
-    | 'show_extpay_login_ui'
-    | 'show_extpay_console'
     | 'clear_cache'
     | 'force_logout'
     | 'abort'
@@ -82,9 +65,7 @@ export interface FallbackPayloadMessage {
 export type BackgroundMessage =
   | FetchUrlMessage
   | GetIframeTaskInstructionsMessage
-  | RemoteLogMessage
   | RelayToParentMessage
-  | CheckFeatureAuthorizedMessage
   | ScrapeMessage
   | ScrapeCompleteMessage
   | StatisticsUpdateMessage
@@ -399,13 +380,6 @@ function handleTransactions(
   }
 }
 
-async function handleRemoteLog(msg: RemoteLogMessage): Promise<void> {
-  const userId = await extpay.getLoginId();
-  const logMsg = msg.log_msg;
-  logMsg.userid = crypto.encrypt(userId);
-  await remoteLog.log(logMsg);
-}
-
 function handleMessageFromContentScript(
   msg: BackgroundMessage,
   port: chrome.runtime.Port,
@@ -448,9 +422,6 @@ function handleMessageFromContentScript(
         if (port.sender) {
           relayToParentOfIframe(port.sender, msg);
         }
-        break;
-      case 'remote_log_with_user_id':
-        void handleRemoteLog(msg);
         break;
       default:
         console.debug('unknown action: ' + (msg as BackgroundMessage).action);
@@ -577,21 +548,6 @@ async function handleMessageFromControl(msg: BackgroundMessage) {
       case 'scrape_years':
       case 'scrape_range':
         await handleStartScrape(msg);
-        break;
-      case 'check_feature_authorized':
-        handleAuthorisationRequest(msg, control_port);
-        break;
-      case 'show_payment_ui':
-        console.log('got show_payment_ui request');
-        extpay.display_payment_ui();
-        break;
-      case 'show_extpay_login_ui':
-        console.log('got show_extpay_login_ui request');
-        extpay.display_login_page();
-        break;
-      case 'show_extpay_console':
-        console.log('got show_extpay_console request');
-        extpay.display_console();
         break;
       case 'clear_cache':
         await cachestuff.clearAllCachesInBackground();
@@ -754,32 +710,6 @@ function registerMessageListener() {
         console.debug('ignoring action: ' + request.action);
     }
   });
-}
-
-async function handleAuthorisationRequest(
-  msg: CheckFeatureAuthorizedMessage,
-  control_port: msg.ControlPort | null
-): Promise<void> {
-  const ext_pay_authorised = await extpay.check_authorised();
-
-  const authorised = msg.feature_id == 'premium_preview' ?
-    ext_pay_authorised :
-    false;
-
-  settings.storeBoolean('preview_features_enabled', authorised);
-
-  try {
-    control_port?.postMessage({
-      action: 'authorisation_status',
-      authorisation_status: authorised,
-    });
-  } catch(ex) {
-    const e = ex!.toString();
-
-    if (!(e as string).includes('disconnected')) {
-      throw ex;
-    }
-  }
 }
 
 function registerVersionUpdateListener() {

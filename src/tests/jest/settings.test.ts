@@ -42,7 +42,7 @@ describe('settings.store serialization', () => {
     };
 
     await Promise.all([
-      settings.storeBoolean('preview_features_enabled', true),
+      settings.storeBoolean('show_totals_in_csv', true),
       settings.storeString('azad_table_type', 'shipments'),
       settings.storeBoolean('show_shipment_info', true),
     ]);
@@ -50,7 +50,7 @@ describe('settings.store serialization', () => {
     const finalSettings = JSON.parse(backing.azad_settings);
     expect(finalSettings).toEqual({
       existing: true,
-      preview_features_enabled: true,
+      show_totals_in_csv: true,
       azad_table_type: 'shipments',
       show_shipment_info: true,
     });

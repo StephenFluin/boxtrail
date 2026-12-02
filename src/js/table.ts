@@ -375,16 +375,6 @@ async function reallyDisplay(
     }
   });
 
-  (await getBackgroundPort())?.postMessage({
-    action: 'remote_log_with_user_id',
-    log_msg: {
-      operation: `display.${tableType}`,
-      status: 'complete',
-      rowCount: (table.rows.length).toString(),
-      client,
-    },
-  });
-
   console.log('azad.reallyDisplay returning');
   return table;
 }

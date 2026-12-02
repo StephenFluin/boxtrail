@@ -8,11 +8,6 @@ type ControlPortMessageStatistics = {
     purpose?: string;
 }
 
-type ControlPortMessageAuth = {
-    action: string;
-    authorisation_status: boolean;
-}
-
 type ControlPortMessageScrapeState = {
     action: 'scrape_state';
     scrape: ScrapeSnapshot;
@@ -26,7 +21,6 @@ type ControlPortMessageScrapeRefused = {
 
 export type ControlPortMessage =
     | ControlPortMessageStatistics
-    | ControlPortMessageAuth
     | ControlPortMessageScrapeState
     | ControlPortMessageScrapeRefused;
 
