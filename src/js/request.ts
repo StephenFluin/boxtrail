@@ -23,6 +23,30 @@ export interface CachePolicy<T> {
   shouldCache?: (value: T) => boolean;
 }
 
+const DAY_MILLIS = 24 * 60 * 60 * 1000;
+
+// Orders younger than this can still change: delivery status, tracking
+// numbers, refunds and returns. Older orders are treated as settled.
+export const RECENT_ORDER_MILLIS = 60 * DAY_MILLIS;
+export const RECENT_ORDER_CACHE_MAX_AGE_MILLIS = DAY_MILLIS;
+
+// Cache policy for pages about one order (details, payments, items,
+// tracking): refreshed daily while the order is recent, then cached
+// forever. An unknown date counts as recent.
+export function orderCachePolicy<T>(
+  orderDate: Date | null,
+  now: Date = new Date(),
+  shouldCache?: (value: T) => boolean,
+): CachePolicy<T> {
+  const known = orderDate !== null && !isNaN(orderDate.getTime());
+  const recent = !known ||
+    now.getTime() - orderDate.getTime() < RECENT_ORDER_MILLIS;
+  return {
+    maxAgeMillis: recent ? RECENT_ORDER_CACHE_MAX_AGE_MILLIS : undefined,
+    shouldCache,
+  };
+}
+
 function makeXHRTask(
   url: string,
   scheduler: request_scheduler.IRequestScheduler,
@@ -452,6 +476,13 @@ class AzadRequest<T> {
   }
 }
 
+// Requests still in flight, per scheduler (i.e. per scrape), by cache key.
+// A second identical request joins the first instead of fetching the page
+// again; the cache can't help because neither has stored its result yet.
+const inFlight = new WeakMap<
+  request_scheduler.IRequestScheduler, Map<string, Promise<unknown>>
+>();
+
 export async function makeAsyncRequest<T>(
   url: string,
   request_type: string,
@@ -463,6 +494,23 @@ export async function makeAsyncRequest<T>(
   debug_context: string,
   cache_policy: CachePolicy<T> = {},
 ): Promise<T> {
+  // Same key as AzadRequest.key(), plus nocache so a request that must be
+  // fresh never joins one that may come from the cache.
+  const key = `${request_type}#${urls.normalizeUrl(url, urls.getSite())}` +
+    (nocache ? '#nocache' : '');
+
+  let pending = inFlight.get(scheduler);
+  if (!pending) {
+    pending = new Map();
+    inFlight.set(scheduler, pending);
+  }
+
+  const existing = pending.get(key);
+  if (existing) {
+    console.debug('joining in-flight request', key);
+    return existing as Promise<T>;
+  }
+
   const req = new AzadRequest(
     url,
     request_type,
@@ -475,8 +523,12 @@ export async function makeAsyncRequest<T>(
     cache_policy,
   );
 
-  const response = await req.response();
-  return response.result;
+  const result = req.response().then(response => response.result);
+  pending.set(key, result);
+  const requests = pending;
+  const forget = () => requests.delete(key);
+  result.then(forget, forget);
+  return result;
 }
 
 export async function makeAsyncStaticRequest<T>(

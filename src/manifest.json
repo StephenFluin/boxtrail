@@ -10,7 +10,8 @@
   "permissions": [
     "contextMenus",
     "cookies",
-    "storage"
+    "storage",
+    "unlimitedStorage"
   ],
   "background": {
     "service_worker": "background.bundle.js"

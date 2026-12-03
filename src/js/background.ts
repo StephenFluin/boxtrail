@@ -714,13 +714,15 @@ function registerMessageListener() {
 
 function registerVersionUpdateListener() {
   chrome.runtime.onInstalled.addListener((details) => {
-    console.log(
-      `Chrome onInstalled (${details.reason}): clearing cache entries` +
-        ' directly from background storage so existing cached data cannot' +
-        ' conflict with the new version.'
-    );
-
-    void cachestuff.clearAllCachesInBackground();
+    // Cached pages don't depend on Chrome's version, and most extension
+    // updates don't change what we cache, so only clear when the cache
+    // format itself has changed.
+    void cachestuff.clearCachesIfSchemaChanged().then(cleared => console.log(
+      `Chrome onInstalled (${details.reason}): ` +
+      (cleared
+        ? 'cache format changed, cleared cached data.'
+        : 'cache format unchanged, kept cached data.')
+    ));
   });
 }
 

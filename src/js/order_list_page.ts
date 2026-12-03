@@ -21,10 +21,9 @@ type headerPageUrlGenerator = (
   startOrderIndex: number,
 ) => Promise<AttributedUrl>;
 
-// Older years' list pages are cached, but not forever: orders can be archived
-// or modified, and Amazon occasionally re-renders its lists.
-export const LIST_PAGE_CACHE_MAX_AGE_MILLIS = 7 * 24 * 60 * 60 * 1000;
-
+// Once a year has settled (see the grace window below), its list pages never
+// change, so they're cached with no expiry. Use "Clear cache" in the popup if
+// Amazon ever does change them, e.g. after archiving orders.
 // Arbitrary New Year's rollover grace window (31 days):
 // Order list pagination is NOT static — every new order inserted at the top
 // of a year shifts older orders onto later pages (startIndex=10, 20, ...).
@@ -36,26 +35,25 @@ export const LIST_PAGE_CACHE_MAX_AGE_MILLIS = 7 * 24 * 60 * 60 * 1000;
 // post-holiday adjustments aren't hidden by a stale December cache.
 // The 31-day number itself is totally arbitrary — it has nothing to do with
 // the 1/2/3-month UI buttons; it simply means "treat last year as still
-// settling throughout January, then switch it to 7-day caching in February".
+// settling throughout January, then cache it permanently from February".
 export const RECENT_YEAR_ROLLOVER_GRACE_MILLIS = 31 * 24 * 60 * 60 * 1000;
 
 export type ListPageCachePolicy = {
   nocache: boolean;
-  maxAgeMillis: number;
+  maxAgeMillis?: number;  // undefined: never expires
 };
 
 export function listPageCachePolicy(
   year: number,
-  startOrderIndex: number,
+  _startOrderIndex: number,
   now: Date = new Date(),
 ): ListPageCachePolicy {
   const graceCutoff = new Date(now.getTime() - RECENT_YEAR_ROLLOVER_GRACE_MILLIS);
   const recent = year >= graceCutoff.getFullYear();
 
-  return {
-    nocache: startOrderIndex == 0 || recent,
-    maxAgeMillis: LIST_PAGE_CACHE_MAX_AGE_MILLIS,
-  };
+  // A settled year's pages don't shift, so every page can be cached
+  // permanently, including the first one.
+  return {nocache: recent};
 }
 
 async function get_page_of_headers(
@@ -139,6 +137,21 @@ export type PaginationOptions = {
   pageSize: number;  // orders per page
   retryDelayMillis: number;  // wait before a second try
   isLive: () => boolean;  // false once the scrape is aborted
+
+  startIndex: number;  // order index to start from (Amazon's startIndex)
+  firstBatchSize: number;  // pages in the first batch; later ones use batchSize
+
+  // Stop after the first page holding one of these orders: everything from
+  // there on is already known (an incremental top-up).
+  knownIds: Set<string>;
+
+  // Stop after the first page with an order older than this: the list is
+  // newest first, so later pages are all older (a date-range report).
+  stopBefore: Date | null;
+
+  // Believe an empty first page without re-checking it, e.g. when this list
+  // was empty last time too. Saves a slow retry on lists that stay empty.
+  trustEmptyFirstPage: boolean;
 };
 
 export type PaginationResult = {
@@ -149,6 +162,10 @@ export type PaginationResult = {
   // startOrderIndex of the first page we didn't get from there on. null if
   // the list ended normally or was aborted.
   truncatedAt: number | null;
+
+  ended: boolean;  // reached the end of the list
+  overlapped: boolean;  // stopped at an already-known order
+  stoppedAtDate: boolean;  // stopped because of stopBefore
 };
 
 const DEFAULT_PAGINATION: PaginationOptions = {
@@ -156,10 +173,16 @@ const DEFAULT_PAGINATION: PaginationOptions = {
   pageSize: 10,
   retryDelayMillis: 3000,
   isLive: () => true,
+  startIndex: 0,
+  firstBatchSize: 4,
+  knownIds: new Set(),
+  stopBefore: null,
+  trustEmptyFirstPage: false,
 };
 
 /*
- * Fetch an order list page by page until it ends.
+ * Fetch an order list page by page until it ends, or until it reaches an
+ * already-known order or the start of a date range (see PaginationOptions).
  *
  * Without num-orders (previously embedded in HTML by Amazon) to tell us when
  * to stop, we fetch batchSize pages in parallel and stop at the first empty
@@ -175,10 +198,17 @@ export async function fetchAllPages(
   fetchPage: PageFetcher,
   options: Partial<PaginationOptions> = {},
 ): Promise<PaginationResult> {
-  const opts: PaginationOptions = { ...DEFAULT_PAGINATION, ...options };
+  const opts: PaginationOptions = {
+    ...DEFAULT_PAGINATION,
+    firstBatchSize: options.batchSize ?? DEFAULT_PAGINATION.batchSize,
+    ...options,
+  };
   const headers: order_header.IOrderHeader[] = [];
   const failedPageIndices: number[] = [];
   let truncatedAt: number | null = null;
+  let ended = false;
+  let overlapped = false;
+  let stoppedAtDate = false;
 
   const pause = () => new Promise(r => setTimeout(r, opts.retryDelayMillis));
 
@@ -217,12 +247,20 @@ export async function fetchAllPages(
   const hasOrders = (p: OrderHeaderPageData | undefined): boolean =>
     p !== undefined && p.headers.length > 0;
 
-  let nextOrderIndex = 0;
+  const overlapsKnown = (p: OrderHeaderPageData): boolean =>
+    p.headers.some(h => opts.knownIds.has(h.id));
+
+  const reachesStopDate = (p: OrderHeaderPageData): boolean =>
+    opts.stopBefore !== null &&
+    p.headers.some(h => h.date !== null && h.date < opts.stopBefore!);
+
+  let nextOrderIndex = opts.startIndex;
+  let batchSize = opts.firstBatchSize;
 
   while (opts.isLive()) {
     const indices: number[] = [];
 
-    for (let i = 0; i < opts.batchSize; i++) {
+    for (let i = 0; i < batchSize; i++) {
       console.log(
         `creating header page request for order: ${nextOrderIndex} onwards`
       );
@@ -230,6 +268,7 @@ export async function fetchAllPages(
       indices.push(nextOrderIndex);
       nextOrderIndex += opts.pageSize;
     }
+    batchSize = opts.batchSize;
 
     const pages = await Promise.all(
       indices.map(async index => (await tryOnce(index)) ?? tryAgain(index))
@@ -240,9 +279,9 @@ export async function fetchAllPages(
     }
 
     const lastWithOrders = pages.map(hasOrders).lastIndexOf(true);
-    let ended = false;
+    let stop = false;
 
-    for (let i = 0; i < pages.length && !ended; i++) {
+    for (let i = 0; i < pages.length && !stop; i++) {
       if (!opts.isLive()) {
         break;
       }
@@ -256,7 +295,12 @@ export async function fetchAllPages(
       }
 
       if (!hasOrders(page)) {
-        page = await tryAgain(index);
+        const trusted = opts.trustEmptyFirstPage &&
+          index === opts.startIndex && lastWithOrders === -1;
+
+        if (!trusted) {
+          page = await tryAgain(index);
+        }
 
         if (!opts.isLive()) {
           break;
@@ -268,6 +312,7 @@ export async function fetchAllPages(
             failedPageIndices.push(index);
           } else {
             ended = true;
+            stop = true;
           }
 
           continue;
@@ -275,9 +320,17 @@ export async function fetchAllPages(
       }
 
       headers.push(...page!.headers);
+
+      if (overlapsKnown(page!)) {
+        overlapped = true;
+        stop = true;
+      } else if (reachesStopDate(page!)) {
+        stoppedAtDate = true;
+        stop = true;
+      }
     }
 
-    if (ended || !opts.isLive()) {
+    if (stop || !opts.isLive()) {
       break;
     }
 
@@ -293,7 +346,9 @@ export async function fetchAllPages(
     }
   }
 
-  return { headers, failedPageIndices, truncatedAt };
+  return {
+    headers, failedPageIndices, truncatedAt, ended, overlapped, stoppedAtDate,
+  };
 }
 
 function reportFailedPages(
@@ -321,24 +376,241 @@ function reportFailedPages(
   );
 }
 
+// What we last learned about one year's order list for one URL template
+// (the main list, or one of the digital order lists), newest order first.
+export type YearListSummary = {
+  headers: order_header.IOrderHeader[];
+  // true if headers is the whole list; false if it's only the newest part
+  // (e.g. a "last 3 months" report stopped early).
+  complete: boolean;
+  savedAtMillis: number;
+};
+
+// An unsettled year's summary is only used for incremental top-ups, and is
+// rebuilt from scratch after this long, to drop cancelled or archived orders.
+export const CURRENT_YEAR_SUMMARY_MAX_AGE_MILLIS = 30 * 24 * 60 * 60 * 1000;
+
+const DAY_MILLIS = 24 * 60 * 60 * 1000;
+
+function summaryCacheKey(template: string, year: number): string {
+  return `order_list_summary#${year}#${template}`;
+}
+
+// How many pages to fetch in the first batch of a top-up, from how often
+// this list gets new orders: a quiet list needs only its first page.
+export function topUpBatchSize(
+  summary: YearListSummary,
+  nowMillis: number,
+  pageSize: number = 10,
+  maxBatch: number = 4,
+): number {
+  const dated = summary.headers
+    .map(h => h.date?.getTime())
+    .filter((t): t is number => typeof t === 'number' && !isNaN(t));
+  if (dated.length === 0) {
+    return 1;
+  }
+  const spanDays = Math.max(
+    30, (Math.max(...dated) - Math.min(...dated)) / DAY_MILLIS);
+  const ordersPerDay = dated.length / spanDays;
+  const daysSince = Math.max(0, nowMillis - summary.savedAtMillis) / DAY_MILLIS;
+  const expectedNew = ordersPerDay * daysSince;
+  return Math.min(maxBatch, Math.max(1, Math.ceil(expectedNew / pageSize)));
+}
+
+export type ListPlan =
+  | { kind: 'use_cached' }
+  | { kind: 'top_up'; firstBatchSize: number }
+  | { kind: 'full' };
+
+// Decide how to get a year's list given what's cached. Settled years with a
+// complete summary need no fetching at all; anything else known is topped
+// up from the newest page; with nothing known, fetch the whole list.
+export function planListFetch(
+  summary: YearListSummary | undefined,
+  settled: boolean,
+  nowMillis: number,
+): ListPlan {
+  if (!summary) {
+    return { kind: 'full' };
+  }
+  if (settled && summary.complete) {
+    return { kind: 'use_cached' };
+  }
+  // A partly known list is topped up too; getTemplateHeaders then carries
+  // on past the known part if it needs older orders.
+  return {
+    kind: 'top_up',
+    firstBatchSize: topUpBatchSize(summary, nowMillis),
+  };
+}
+
+function oldestDate(headers: order_header.IOrderHeader[]): Date | null {
+  const times = headers
+    .map(h => h.date?.getTime())
+    .filter((t): t is number => typeof t === 'number' && !isNaN(t));
+  return times.length ? new Date(Math.min(...times)) : null;
+}
+
+/*
+ * Get one year's order headers for one URL template, fetching as little as
+ * possible:
+ * - settled year already fully known: no fetching;
+ * - otherwise known: fetch from the newest page until we reach a known order,
+ *   then append what we knew (new orders only arrive at the top);
+ * - if we still need older orders than we know (a whole year, or a range
+ *   reaching further back), continue from just past the known orders: Amazon
+ *   accepts any startIndex, so there's no need to re-walk the known pages;
+ * - nothing known: fetch the list, stopping early for a date range.
+ * A summary is saved whenever no pages failed, so the next report can do
+ * the same.
+ */
+export async function getTemplateHeaders(
+  fetchPage: PageFetcher,
+  cacheKey: string,
+  settled: boolean,
+  stopBefore: Date | null,
+  scheduler: request_scheduler.IRequestScheduler,
+  options: Partial<PaginationOptions> = {},
+  nowMillis: number = Date.now(),
+): Promise<PaginationResult> {
+  const cache = scheduler.cache();
+  const live = { isLive: () => scheduler.isLive(), ...options };
+
+  let summary: YearListSummary | undefined;
+  try {
+    summary = await cache.get(
+      cacheKey,
+      settled ? undefined : CURRENT_YEAR_SUMMARY_MAX_AGE_MILLIS,
+    ) as YearListSummary | undefined;
+  } catch (ex) {
+    summary = undefined;
+  }
+
+  const plan = planListFetch(summary, settled, nowMillis);
+  console.log(`order list ${cacheKey}: ${plan.kind}`);
+
+  if (plan.kind === 'use_cached') {
+    return {
+      headers: summary!.headers,
+      failedPageIndices: [],
+      truncatedAt: null,
+      ended: true,
+      overlapped: false,
+      stoppedAtDate: false,
+    };
+  }
+
+  let headers: order_header.IOrderHeader[] = [];
+  let complete = false;
+  let failedPageIndices: number[] = [];
+  let truncatedAt: number | null = null;
+  let stoppedAtDate = false;
+
+  if (plan.kind === 'top_up') {
+    const known = summary!;
+    const top = await fetchAllPages(fetchPage, {
+      ...live,
+      firstBatchSize: plan.firstBatchSize,
+      knownIds: new Set(known.headers.map(h => h.id)),
+      stopBefore,
+      trustEmptyFirstPage: known.headers.length === 0,
+    });
+    failedPageIndices = top.failedPageIndices;
+    truncatedAt = top.truncatedAt;
+
+    if (top.overlapped) {
+      headers = dedupeHeaders([...top.headers, ...known.headers]);
+      complete = known.complete;
+    } else {
+      // Never reached a known order: the fresh pages are all we can trust.
+      headers = top.headers;
+      complete = top.ended;
+      stoppedAtDate = top.stoppedAtDate;
+    }
+  } else {
+    const full = await fetchAllPages(fetchPage, {
+      ...live,
+      firstBatchSize: 1,  // an empty list then costs one page, not a batch
+      stopBefore,
+    });
+    headers = full.headers;
+    complete = full.ended;
+    failedPageIndices = full.failedPageIndices;
+    truncatedAt = full.truncatedAt;
+    stoppedAtDate = full.stoppedAtDate;
+  }
+
+  // Still missing older orders we need? Carry on from just past what we have.
+  const oldest = oldestDate(headers);
+  const needOlder = !complete && failedPageIndices.length === 0 &&
+    truncatedAt === null && scheduler.isLive() && !stoppedAtDate &&
+    (stopBefore === null || oldest === null || oldest >= stopBefore);
+  if (needOlder && headers.length > 0) {
+    const rest = await fetchAllPages(fetchPage, {
+      ...live,
+      startIndex: headers.length,
+      stopBefore,
+    });
+    headers = dedupeHeaders([...headers, ...rest.headers]);
+    complete = rest.ended;
+    failedPageIndices = rest.failedPageIndices;
+    truncatedAt = rest.truncatedAt;
+    stoppedAtDate = rest.stoppedAtDate;
+  }
+
+  if (failedPageIndices.length === 0 && truncatedAt === null &&
+      scheduler.isLive()) {
+    const toSave: YearListSummary = { headers, complete, savedAtMillis: nowMillis };
+    try {
+      await cache.set(cacheKey, toSave);
+    } catch (ex) {
+      console.warn(`couldn't save order list summary ${cacheKey}: ${ex}`);
+    }
+  }
+
+  return {
+    headers,
+    failedPageIndices,
+    truncatedAt,
+    ended: complete,
+    overlapped: plan.kind === 'top_up',
+    stoppedAtDate,
+  };
+}
+
 export async function getHeaders(
   site: string,
   year: number,
   scheduler: request_scheduler.IRequestScheduler,
+  // For a date-range report: orders before this aren't needed.
+  since: Date | null = null,
 ): Promise<order_header.IOrderHeader[]> {
+  const settled = !listPageCachePolicy(year, 0).nocache;
+  // Only the range's first year can stop early; later years are needed whole.
+  const stopBefore = since !== null && since.getFullYear() === year
+    ? since : null;
+
   async function safelyFetchHeadersForTemplate(
     urlGenerator: headerPageUrlGenerator
   ): Promise<PaginationResult> {
     try {
-      return await fetchAllPages(
+      const template = (await urlGenerator(site, year, 0)).template;
+      return await getTemplateHeaders(
         (startOrderIndex) => get_page_of_headers(
           site, year, urlGenerator, startOrderIndex, scheduler,
         ),
-        { isLive: () => scheduler.isLive() },
+        summaryCacheKey(template, year),
+        settled,
+        stopBefore,
+        scheduler,
       );
     } catch (ex) {
       console.error('[ERROR] fetchHeadersForTemplate threw:', ex);
-      return { headers: [], failedPageIndices: [], truncatedAt: null };
+      return {
+        headers: [], failedPageIndices: [], truncatedAt: null,
+        ended: false, overlapped: false, stoppedAtDate: false,
+      };
     }
   }
 

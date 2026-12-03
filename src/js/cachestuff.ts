@@ -195,11 +195,18 @@ function CreateRealStore(): Store {
       return null;
     },
     keys: async function(): Promise<string[]> {
+      // getKeys (Chrome 130+) avoids reading every cached value just to
+      // list the keys.
+      const local = chrome.storage.local as chrome.storage.LocalStorageArea & {
+        getKeys?: () => Promise<string[]>,
+      };
+      if (local.getKeys) {
+        return local.getKeys();
+      }
       const entries = await new Promise<Record<string, unknown>>(
         resolve => chrome.storage.local.get(null, items => resolve(items || {}))
       );
-      const keys = Object.keys(entries);
-      return keys;
+      return Object.keys(entries);
     },
     set: function(key: string, value: unknown): Promise<void> {
       const entry: Record<string, unknown> = {};
@@ -295,6 +302,25 @@ interface PackedCacheEntry {
 }
 
 const CACHE_KEY_PREFIX = 'AZAD_';
+
+// Bump this whenever a change makes existing cache entries wrong (new
+// fields, different parsing, a changed key format). Cached data survives
+// extension and Chrome updates otherwise.
+export const CACHE_SCHEMA_VERSION = 1;
+const CACHE_SCHEMA_VERSION_KEY = 'cache_schema_version';
+
+// Clears the caches if they were written by a different cache schema
+// version. Returns true if it cleared them.
+export async function clearCachesIfSchemaChanged(): Promise<boolean> {
+  const stored = await chrome.storage.local.get(CACHE_SCHEMA_VERSION_KEY);
+  if (stored[CACHE_SCHEMA_VERSION_KEY] === CACHE_SCHEMA_VERSION) {
+    return false;
+  }
+  await clearAllCachesInBackground();
+  await chrome.storage.local.set(
+    {[CACHE_SCHEMA_VERSION_KEY]: CACHE_SCHEMA_VERSION});
+  return true;
+}
 
 export async function clearAllCachesInBackground(
   targetStore?: Store,

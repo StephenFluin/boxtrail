@@ -110,6 +110,7 @@ function id_from_tracking_page(evt: req.AzadResponseEvent): string {
 
 async function get_tracking_id(
   amazon_tracking_url: string,
+  orderDate: Date | null,
   scheduler: request_scheduler.IRequestScheduler,
 ): Promise<string> {
   try {
@@ -121,6 +122,9 @@ async function get_tracking_id(
       '9999',
       false,  // nocache=false: cached response is acceptable
       'get_tracking_id',
+      // Tracking numbers often appear a while after the order, so don't
+      // remember a page that didn't have one yet.
+      req.orderCachePolicy<string>(orderDate, undefined, id => !!id),
     );
     const stripped_id = decorated_id.replace(/^.*: /, '');
     return stripped_id;
@@ -199,7 +203,8 @@ async function shipment_from_elem(
   site: string,
 ): Promise<IShipment> {
   const tracking_link: string = get_tracking_link(shipment_elem, site);
-  const tracking_id: string = await get_tracking_id(tracking_link, scheduler);
+  const tracking_id: string = await get_tracking_id(
+    tracking_link, order_header.date, scheduler);
   const shipment_id = tracking_id != '' ?
                       extract_shipment_id(tracking_link) :
                       '';

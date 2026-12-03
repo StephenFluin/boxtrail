@@ -259,11 +259,13 @@ async function fetchYear(
   year: number,
   scheduler: request_scheduler.IRequestScheduler,
   date_filter: date.DateFilter,
+  since: Date | null = null,  // orders before this aren't needed
 ): Promise<IOrder[]> {
   const headers: order_header.IOrderHeader[] = await olp.getHeaders(
     urls.getSite(),
     year,
     scheduler,
+    since,
   );
   return headers.map(h => create(h, scheduler, date_filter))
                 .filter(o => o) as IOrder[];
@@ -306,7 +308,7 @@ export async function getOrdersByRange(
 
   const order_years = years.map(
     year => {
-      return fetchYear(year, scheduler, date_filter);
+      return fetchYear(year, scheduler, date_filter, start_date);
     }
   );
 

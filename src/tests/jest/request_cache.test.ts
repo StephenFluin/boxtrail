@@ -120,24 +120,104 @@ describe('request.makeAsyncRequest CachePolicy and nocache', () => {
   });
 });
 
-describe('order_list_page.listPageCachePolicy', () => {
-  test('bypasses cache for page 0, current year, and previous year in January', () => {
-    const midJan = new Date('2027-01-15T12:00:00Z');
-    expect(orderListPage.listPageCachePolicy(2027, 10, midJan).nocache).toBe(true);
-    expect(orderListPage.listPageCachePolicy(2026, 10, midJan).nocache).toBe(true);
-    expect(orderListPage.listPageCachePolicy(2025, 0, midJan).nocache).toBe(true);
-    expect(orderListPage.listPageCachePolicy(2025, 10, midJan)).toEqual({
-      nocache: false,
-      maxAgeMillis: orderListPage.LIST_PAGE_CACHE_MAX_AGE_MILLIS,
-    });
+describe('request.makeAsyncRequest in-flight sharing', () => {
+  function fakeCache(): cachestuff.Cache {
+    return {
+      get: jest.fn().mockResolvedValue(undefined),
+      set: jest.fn().mockResolvedValue(undefined),
+      clear: async () => {},
+      hitCount: () => 0,
+    };
+  }
+
+  test('identical concurrent requests fetch once', async () => {
+    const execute = jest.fn(async () => ({
+      target: { responseText: 'PAGE', responseURL: 'https://www.amazon.com/p' },
+    }));
+    const scheduler = makeScheduler(fakeCache());
+    const make = () => request.makeAsyncRequest(
+      'https://www.amazon.com/p', 'test_type', { execute },
+      (evt) => evt.target.responseText, scheduler, '1', false, 'test',
+    );
+
+    const results = await Promise.all([make(), make()]);
+
+    expect(results).toEqual(['PAGE', 'PAGE']);
+    expect(execute).toHaveBeenCalledTimes(1);
+
+    // Once settled, a later request fetches again (here the fake cache
+    // misses).
+    await make();
+    expect(execute).toHaveBeenCalledTimes(2);
   });
 
-  test('caches previous year starting in February', () => {
-    const midFeb = new Date('2027-02-15T12:00:00Z');
-    expect(orderListPage.listPageCachePolicy(2027, 10, midFeb).nocache).toBe(true);
-    expect(orderListPage.listPageCachePolicy(2026, 10, midFeb)).toEqual({
-      nocache: false,
-      maxAgeMillis: orderListPage.LIST_PAGE_CACHE_MAX_AGE_MILLIS,
-    });
+  test('requests in different scrapes are not shared', async () => {
+    const execute = jest.fn(async () => ({
+      target: { responseText: 'PAGE', responseURL: 'https://www.amazon.com/q' },
+    }));
+    const make = (scheduler: requestScheduler.IRequestScheduler) =>
+      request.makeAsyncRequest(
+        'https://www.amazon.com/q', 'test_type', { execute },
+        (evt) => evt.target.responseText, scheduler, '1', false, 'test',
+      );
+
+    await Promise.all([
+      make(makeScheduler(fakeCache())),
+      make(makeScheduler(fakeCache())),
+    ]);
+
+    expect(execute).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('order_list_page.listPageCachePolicy', () => {
+  test('bypasses cache for the current year, and last year in January', () => {
+    const midJan = new Date('2027-01-15T12:00:00Z');
+    expect(orderListPage.listPageCachePolicy(2027, 0, midJan).nocache).toBe(true);
+    expect(orderListPage.listPageCachePolicy(2027, 10, midJan).nocache).toBe(true);
+    expect(orderListPage.listPageCachePolicy(2026, 10, midJan).nocache).toBe(true);
+  });
+
+  test('caches every page of settled years forever, first page included', () => {
+    const midJan = new Date('2027-01-15T12:00:00Z');
+    expect(orderListPage.listPageCachePolicy(2025, 0, midJan))
+      .toEqual({nocache: false});
+    expect(orderListPage.listPageCachePolicy(2025, 10, midJan))
+      .toEqual({nocache: false});
+  });
+
+  test('caches last year forever from February', () => {
+    const midFeb = new Date('2027-02-15T12:00:00Z');
+    expect(orderListPage.listPageCachePolicy(2027, 10, midFeb).nocache).toBe(true);
+    expect(orderListPage.listPageCachePolicy(2026, 0, midFeb))
+      .toEqual({nocache: false});
+  });
+});
+
+describe('request.orderCachePolicy', () => {
+  const now = new Date('2027-06-15T12:00:00Z');
+
+  test('refreshes recent orders daily', () => {
+    expect(request.orderCachePolicy(new Date('2027-06-01'), now).maxAgeMillis)
+      .toBe(request.RECENT_ORDER_CACHE_MAX_AGE_MILLIS);
+  });
+
+  test('caches settled orders forever', () => {
+    expect(request.orderCachePolicy(new Date('2027-03-01'), now).maxAgeMillis)
+      .toBeUndefined();
+  });
+
+  test('treats unknown dates as recent', () => {
+    expect(request.orderCachePolicy(null, now).maxAgeMillis)
+      .toBe(request.RECENT_ORDER_CACHE_MAX_AGE_MILLIS);
+    expect(request.orderCachePolicy(new Date('nonsense'), now).maxAgeMillis)
+      .toBe(request.RECENT_ORDER_CACHE_MAX_AGE_MILLIS);
+  });
+
+  test('passes shouldCache through', () => {
+    const policy = request.orderCachePolicy<string>(null, now, id => !!id);
+    expect(policy.shouldCache?.('')).toBe(false);
+    expect(policy.shouldCache?.('1Z999')).toBe(true);
+  });
+});
+

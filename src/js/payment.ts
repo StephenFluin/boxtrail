@@ -462,6 +462,7 @@ export async function fetch_payments(
       util.defaulted(orderHeader.id, '9999'), // priority
       false,  // nocache,
       'payments for ' + orderHeader.id,  // debug_context
+      req.orderCachePolicy(orderHeader.date),
     );
 
     return payments;

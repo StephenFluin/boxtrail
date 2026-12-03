@@ -82,6 +82,7 @@ export async function extractDetailPromise(
       util.defaulted(header.id, '9999'),
       false,  // nocache=false: cached response is acceptable
       debug_context,
+      req.orderCachePolicy(header.date),
     );
     return details_promise;
   } catch (url) {
@@ -113,6 +114,7 @@ async function get_items(
         util.defaulted(header.id, '9999'),
         false,  // nocache=false: cached response is acceptable
         'order_items',
+        req.orderCachePolicy(header.date),
       );
       items = await item.extractItems(
         items_elem,
