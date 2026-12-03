@@ -7,6 +7,7 @@ import {dateToDateIsoString} from '../../js/date';
 import * as order_data from '../fake_order';
 import process from 'process';
 import * as util from '../../js/util';
+import { hasPrivateData, PRIVATE_DATA_DIR } from '../private_data';
 
 interface ITestResult {
   test_id: string;
@@ -263,6 +264,13 @@ async function runAllOrderTests():  Promise<ITestResult[]> {
 }
 
 async function main() {
+  if (!hasPrivateData) {
+    process.stdout.write(
+      `Skipping order scraping tests: no private test data in ` +
+      `${PRIVATE_DATA_DIR} (see DEVELOP.md).\n`);
+    process.exit(0);
+  }
+
   const results = await runAllOrderTests();
   const badResults = results.filter(r => (!r.passed) || (r.defects.length != 0));
   const badOrderCount = badResults.length;

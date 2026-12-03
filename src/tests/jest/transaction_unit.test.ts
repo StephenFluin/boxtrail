@@ -8,6 +8,7 @@ import {
   TopologicalScrape,
 } from '../../js/topology';
 import * as jsdom from 'jsdom';
+import { testWithData } from '../private_data';
 
 describe(
   'transaction date regex',
@@ -58,7 +59,7 @@ test(
   }
 );
 
-test(
+testWithData(
   'transaction page graph experiment amazon.co.uk',
   () => {
     const htmlFilePath =

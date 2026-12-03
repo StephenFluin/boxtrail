@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as jsdom from 'jsdom';
 import * as periods from '../../js/periods';
+import { testWithData } from '../private_data';
 
 function testOneGetYearsTarget(name: string) {
   const filePath = `./src/tests/azad_test_data/get_years/${name}.html`;
@@ -40,7 +41,7 @@ describe(
       // A: I don't know.
       // 'WatersPaul_2025-01-22',
     ]) {
-      test(name, () => {
+      testWithData(name, () => {
          testOneGetYearsTarget(name);
       });
     }

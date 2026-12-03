@@ -7,6 +7,7 @@ import * as jsdom from 'jsdom';
 // ...they are abstracted by transaction.
 import * as tn from '../../js/transaction';
 import * as tn2 from '../../js/transaction2';
+import { testWithData } from '../private_data';
 
 type Difference = string;
 
@@ -76,7 +77,7 @@ function scrapePageOfTransactionsFromCannedHtml(htmlFilePath: string): tn.Transa
 }
 
 describe('can read some transactions', () => {
-  test(
+  testWithData(
     'philipmulcahy_I', () => {
       const transactions = scrapePageOfTransactionsFromCannedHtml(
         './src/tests/azad_test_data/transactions/philipmulcahy/2025-06-08.html');
@@ -84,7 +85,7 @@ describe('can read some transactions', () => {
       expect(transactions.length).toEqual(20);
   });
 
-  test(
+  testWithData(
     'philipmulcahy_II', () => {
       const transactions = scrapePageOfTransactionsFromCannedHtml(
         './src/tests/azad_test_data/transactions/philipmulcahy/2025-11-10.html');
@@ -92,7 +93,7 @@ describe('can read some transactions', () => {
       expect(transactions.length).toEqual(39);
   });
 
-  test(
+  testWithData(
     'benhbell', () => {
       const transactions = scrapePageOfTransactionsFromCannedHtml(
         './src/tests/azad_test_data/transactions/benhbell/2025-08-07.html');
@@ -100,7 +101,7 @@ describe('can read some transactions', () => {
       expect(transactions.length).toEqual(20);
   });
 
-  test(
+  testWithData(
     'benro', () => {
       const transactions = scrapePageOfTransactionsFromCannedHtml(
         './src/tests/azad_test_data/transactions/benro/2025-12-29.html');
@@ -108,7 +109,7 @@ describe('can read some transactions', () => {
       expect(transactions.length).toEqual(16);
   });
 
-  test(
+  testWithData(
     'DReffects', () => {
       const transactions = scrapePageOfTransactionsFromCannedHtml(
         './src/tests/azad_test_data/transactions/DReffects/2025-06-08.html');
@@ -116,7 +117,7 @@ describe('can read some transactions', () => {
       expect(transactions.length).toEqual(40);
   });
 
-  test(
+  testWithData(
     'cmulcahy', () => {
       const transactions = scrapePageOfTransactionsFromCannedHtml(
         './src/tests/azad_test_data/transactions/cmulcahy/2025-06-09.html');
@@ -124,7 +125,7 @@ describe('can read some transactions', () => {
       expect(transactions.length).toEqual(20);
   });
 
-  test(
+  testWithData(
     'Siddhant-k', () => {
       const transactions = scrapePageOfTransactionsFromCannedHtml(
         './src/tests/azad_test_data/transactions/Siddhant-k/2025-08-26.html');
@@ -154,31 +155,31 @@ describe (
       expect(differences.length).toEqual(0);
     }
 
-    test(
+    testWithData(
       'transaction amazon.de',
       () => scrapeAndVerify(
         './src/tests/azad_test_data/transactions/DReffects/2025-06-08')
     );
 
-    test(
+    testWithData(
       'transaction amazon.co.uk pmulcahy I.',
       () => scrapeAndVerify(
         './src/tests/azad_test_data/transactions/philipmulcahy/2025-06-08')
     );
 
-    test(
+    testWithData(
       'transaction amazon.co.uk pmulcahy II.',
       () => scrapeAndVerify(
         './src/tests/azad_test_data/transactions/philipmulcahy/2025-11-10')
     );
 
-    test(
+    testWithData(
       'transaction amazon.co.uk cmulcahy',
       () => scrapeAndVerify(
         './src/tests/azad_test_data/transactions/cmulcahy/2025-06-09')
     );
 
-    test(
+    testWithData(
       'transaction amazon.ca Siddhant-k',
       () => scrapeAndVerify(
         './src/tests/azad_test_data/transactions/Siddhant-k/2025-08-26')
@@ -190,7 +191,7 @@ describe (
   'parse flat table and obfuscated attributes transaction pages',
 
   () => {
-    test(
+    testWithData(
       'benro 2025-12-29 (.com first known example)',
       () => {
         const html: string = fs.readFileSync(
