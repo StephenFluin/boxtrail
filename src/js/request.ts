@@ -4,6 +4,7 @@ import * as base from './request_base';
 import * as iframeWorker from './iframe-worker';
 import * as request_scheduler from './request_scheduler';
 import * as stats from './statistics';
+import * as throttle from './throttle';
 import * as signin from './signin';
 import * as urls from './url';
 
@@ -303,8 +304,9 @@ class AzadRequest<T> {
     if (Object.keys(url_map).length != 0) {
       return this.L_Overlaid();
     } else {
-      this.change_state(base.State.SENT);
       try {
+        await throttle.waitForTurn();
+        this.change_state(base.State.SENT);
         const evt = await this._fetcher.execute();
         // Deliberately schedule E_Response asynchronously rather than awaiting
         // H_Convert here: returning now lets RequestScheduler._execute() release
