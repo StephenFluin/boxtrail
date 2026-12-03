@@ -9,6 +9,7 @@ import * as colspec from './colspec';
 import * as csv from './csv';
 import * as datatable_wrap from './datatable_wrap';
 import * as diagnostic_download from './diagnostic_download';
+import * as modal from './modal';
 import * as notice from './notice';
 import * as progress_bar from './progress_bar';
 import * as request_scheduler from './request_scheduler';
@@ -284,7 +285,8 @@ export function prepareForScrape(
   statusText: string,
   showProgressBar: boolean,
 ): void {
-  util.clearBody();
+  // Leave the Amazon page in place: the modal greys it out until the table
+  // replaces it.
   banner.addBanner(statusText);
   if (showProgressBar) {
     addProgressBar();
@@ -379,7 +381,7 @@ async function reallyDisplay(
     }
   });
 
-  console.log('azad.reallyDisplay returning');
+  console.log('reallyDisplay returning');
   return table;
 }
 
@@ -387,7 +389,7 @@ async function reallyDisplay(
 
 function addProgressBar(): void {
   lastSeenProgressRatio = -1.0;
-  progress_indicator = progress_bar.addProgressBar(document.body);
+  progress_indicator = progress_bar.addProgressBar(modal.statusSlot());
 }
 
 function addCsvButton(
@@ -405,7 +407,7 @@ function addCsvButton(
         tableType,
         false,
         getBackgroundPort,
-        'Azad UI',
+        'Boxtrail UI',
       );
 
       if (!table) {

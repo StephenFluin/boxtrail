@@ -184,7 +184,7 @@ export function removeButton(name: string) {
 export function clearBody(): void {
     Array.from(document.body.children).forEach(
         function(elem: Element) {
-            if (elem.id === 'azad-iframe-box') {
+            if (elem.id === 'azad_modal_backdrop') {
                 return;
             }
             if( !(

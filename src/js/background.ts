@@ -491,7 +491,7 @@ async function handleStartScrape(msg: ScrapeMessage): Promise<void> {
       const updatedMsg: ScrapeMessage = {
         ...msg,
         action: 'scrape_transactions',
-        client: 'Azad UI',
+        client: 'Boxtrail UI',
         guid,
         scrape_id: scrapeId,
       };
@@ -715,7 +715,7 @@ function registerMessageListener() {
 function registerVersionUpdateListener() {
   chrome.runtime.onInstalled.addListener((details) => {
     console.log(
-      `Chrome onInstalled (${details.reason}): clearing AZAD cache entries` +
+      `Chrome onInstalled (${details.reason}): clearing cache entries` +
         ' directly from background storage so existing cached data cannot' +
         ' conflict with the new version.'
     );

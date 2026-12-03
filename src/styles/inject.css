@@ -5,6 +5,7 @@
  */
 
 .azad_toolbar,
+#azad_modal,
 .azad_banner,
 .azad_progress_bar,
 .azad_notification_bar {
@@ -92,17 +93,126 @@
     transition: width 300ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Banner shown while a report is being built */
+/* Modal shown while a report is being built. It floats over the page
+   instead of pushing Amazon's content down. */
 
-.azad_banner {
-    max-width: 640px;
-    margin: 16px 20px;
-    padding: 16px 20px;
+/* Background mode (default): work the user didn't ask for, e.g. finding
+   order years when an Amazon page loads. A small card in the lower right
+   that leaves the page usable. */
+
+#azad_modal_backdrop {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 2147483000;
+    pointer-events: none;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+#azad_modal {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 300px;
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+    padding: 12px 14px;
     border: 1px solid var(--azad-border);
-    border-radius: 8px;
+    border-radius: 10px;
     background: #ffffff;
     color: var(--azad-text);
-    box-shadow: 0 1px 3px rgba(31, 42, 68, 0.08);
+    box-shadow: 0 8px 24px rgba(20, 28, 46, 0.18);
+    pointer-events: auto;
+}
+
+.azad_modal_header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.3;
+}
+
+.azad_modal_icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--azad-ink);
+}
+
+.azad_modal_name {
+    font-weight: 700;
+    color: var(--azad-ink);
+}
+
+.azad_modal_activity {
+    color: var(--azad-text-muted);
+}
+
+/* Report mode: the user started a report, so take centre stage and grey out
+   the Amazon page behind so it reads as paused. */
+
+#azad_modal_backdrop.azad_modal_report {
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(20, 28, 46, 0.35);
+    -webkit-backdrop-filter: grayscale(1) blur(2px);
+    backdrop-filter: grayscale(1) blur(2px);
+    cursor: progress;
+    pointer-events: auto;
+}
+
+.azad_modal_report #azad_modal {
+    gap: 16px;
+    width: min(560px, 100%);
+    padding: 20px 24px;
+    border: 0;
+    border-top: 4px solid var(--azad-brand);
+    border-radius: 12px;
+    box-shadow: 0 24px 48px rgba(20, 28, 46, 0.3);
+    cursor: auto;
+}
+
+.azad_modal_report .azad_modal_activity {
+    display: none;
+}
+
+html.azad_modal_report {
+    overflow: hidden;
+}
+
+.azad_modal_report .azad_modal_workers:not(:empty)::before {
+    content: "Live view of the pages being read";
+    display: block;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--azad-text-muted);
+}
+
+.azad_modal_status:empty,
+.azad_modal_workers:empty {
+    display: none;
+}
+
+.azad_banner {
+    color: var(--azad-text);
+}
+
+.azad_modal_status .azad_progress_bar {
+    max-width: none;
+    height: 8px;
+    margin: 10px 0 0;
+    border-radius: 4px;
+}
+
+.azad_banner_close {
+    margin-top: 12px;
 }
 
 .azad_banner h2 {
@@ -129,8 +239,12 @@
 }
 
 .azad_banner .azad_banner_hint {
-    margin-top: 6px;
+    margin-top: 4px;
     color: var(--azad-text-muted);
+}
+
+.azad_banner .azad_banner_status {
+    margin-top: 12px;
 }
 
 #azad_order_table {
@@ -143,7 +257,7 @@
     position: fixed;
     top: 16px;
     right: 16px;
-    z-index: 2000;
+    z-index: 2147483001;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -177,42 +291,69 @@
     display: none;
 }
 
-/* Diagnostic view of the hidden worker iframes. */
+/* Live thumbnails of the worker iframes, inside the modal. */
 
 #azad-iframe-box {
-  display: grid;
-  grid-template-columns: auto auto auto;
-
-  border: solid CornflowerBlue;
-  border-width: 5px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
 }
 
 .azad-iframe-worker-container {
-  width: 750px;
-  height: 350px;
-  border: solid Orange;
-  border-width: 2px;
-  padding: 3px;
+    position: relative;
+    height: 140px;
+    border: 1px solid var(--azad-border);
+    border-radius: 6px;
+    background: var(--azad-surface);
+    overflow: hidden;
 }
 
-
+/* Full-size page rendered at 12%: a 150x120 thumbnail. */
 .azad-iframe-worker {
-  display: block;
-  width: 1250px;
-  height: 1000px;
-  transform: scale(0.25);
-  transform-origin: 0 0;
+    display: block;
+    width: 1250px;
+    height: 1000px;
+    border: 0;
+    transform: scale(0.12);
+    transform-origin: 0 0;
+    pointer-events: none;
 }
 
 .azad-iframe-worker-title {
-  color: orange;
-  font-weight: bold;
+    padding: 4px 6px;
+    font-size: 12px;
+    line-height: 1.3;
+    color: var(--azad-text);
 }
 
-.azad-iframe-worker-url {
-  color: navy;
-}
-
+.azad-iframe-worker-link,
 .azad-iframe-worker-guid {
-  color: silver;
+    display: none;
+}
+
+/* Background mode: one row per task, a 7% thumbnail (88x70) beside a
+   readable description. */
+
+#azad_modal_backdrop:not(.azad_modal_report) #azad-iframe-box {
+    grid-template-columns: 1fr;
+    gap: 6px;
+}
+
+#azad_modal_backdrop:not(.azad_modal_report) .azad-iframe-worker-container {
+    display: flex;
+    align-items: center;
+    height: 72px;
+    padding-left: 96px;
+}
+
+#azad_modal_backdrop:not(.azad_modal_report) .azad-iframe-worker {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform: scale(0.07);
+}
+
+#azad_modal_backdrop:not(.azad_modal_report) .azad-iframe-worker-title {
+    padding: 0 10px 0 0;
+    font-size: 13px;
 }

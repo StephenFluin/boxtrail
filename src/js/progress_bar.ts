@@ -30,10 +30,7 @@ export function addProgressBar(
     a.setAttribute('aria-valuemin', '0');
     a.setAttribute('aria-valuemax', '100');
     a.setAttribute('aria-valuenow', '0');
-    parent_element.insertBefore(
-        a,
-        document.body.firstChild
-    );
+    parent_element.appendChild(a);
 
     const b = parent_element.ownerDocument.createElement('div');
     b.setAttribute('class', 'azad_progress_worm');

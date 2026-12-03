@@ -72,6 +72,7 @@
 /////////////////////////////////////////////////
 
 import * as extraction from './extraction';
+import * as modal from './modal';
 import * as pageType from './page_type';
 import * as ports from './ports';
 import * as transaction from './transaction';
@@ -121,6 +122,32 @@ async function relayToParent(msg: Record<string, unknown> | FetchUrlResponseWith
   port?.postMessage(wrappedMsg);
 }
 
+// Plain-English description of a worker's task, for the progress panel.
+// The raw purpose strings are also used for control, so they stay as they
+// are and are only translated for display.
+export function describeTask(purpose: string): string {
+  const listPage = purpose.match(/get_page_of_headers: (\d+)/);
+  if (listPage) {
+    const start = Number(listPage[1]);
+    return start === 0
+      ? 'Reading the first page of your order list'
+      : `Reading your order list from order ${start + 1}`;
+  }
+  if (purpose === 'extract available years') {
+    return 'Checking which years you have orders in';
+  }
+  if (purpose === 'get base orders page url') {
+    return 'Finding your orders page';
+  }
+  if (purpose === 'scrape transactions' || purpose === 'transactions') {
+    return 'Reading your card transactions';
+  }
+  if (purpose.startsWith('assembleDiagnostics')) {
+    return 'Collecting troubleshooting details';
+  }
+  return 'Opening an Amazon page';
+}
+
 // (3) Called from the content page the iframe will be hosted by
 export function createIframe(
   url: string,
@@ -151,15 +178,16 @@ export function createIframe(
     return child;
   };
 
-  appendChild(
+  const title = appendChild(
     container,
     'div',
     'azad-iframe-worker-title',
-    `Azad dynamic task: ${purpose}`
+    describeTask(purpose),
   );
+  title.title = purpose;  // the raw task name, for debugging
 
   appendChild(
-    appendChild(container, 'div', '', null),  // ugly - parent embedded in call!
+    appendChild(container, 'div', 'azad-iframe-worker-link', null),
     'a',
     'azad-iframe-worker-url',
     url
@@ -473,7 +501,7 @@ function getIframeContainer(): HTMLDivElement {
 
   const newOne: HTMLDivElement = document.createElement('div');
   newOne.setAttribute('id', IFRAME_BOX_ID);
-  document.body.insertBefore(newOne, document.body.firstChild);
+  modal.workerSlot().appendChild(newOne);
 
   return newOne;
 }
@@ -489,6 +517,8 @@ function removeIframeContainerIfPresentAndEmpty(): void {
       console.log('removed iframe worker box');
     }
   }
+
+  modal.removeIfEmpty();
 }
 
 /**

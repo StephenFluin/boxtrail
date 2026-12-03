@@ -4,15 +4,15 @@ import * as util from './util';
 import * as lzjs from 'lzjs';
 
 ///////////////////////////////////////////////////////////////////////////////
-// SOME AZAD CACHEING PRINCIPLES
+// SOME CACHING PRINCIPLES
 ///////////////////////////////////////////////////////////////////////////////
 // These words are not intended to be general axioms of good cacheing practise,
-// instead they are thoughts on how to structure Azad's use of cache in a
+// instead they are thoughts on how to structure the extension's use of cache in a
 // consistent manner.
 //
 // 1) Cache entries are at the same cardinality as URLs - one cache entry
 //    replaces one fetch. One reason to favour this approach is that fetches
-//    are the activity that consumes most time in Azad's use.
+//    are the activity that consumes most time in the extension's use.
 // 2) Cache entries don't have to contain raw HTML - instead it's better if
 //    they contain serialized business objects that are the desired result of
 //    a fetch, and subsequent post-processing. This means less wasted space
@@ -308,7 +308,7 @@ export async function clearAllCachesInBackground(
   const keys = await activeStore.keys();
   const cacheKeys = keys.filter(k => k.startsWith(CACHE_KEY_PREFIX));
   await Promise.all(cacheKeys.map(k => activeStore.remove(k)));
-  console.log(`Cleared ${cacheKeys.length} AZAD cache entries from background storage`);
+  console.log(`Cleared ${cacheKeys.length} cache entries from background storage`);
   return cacheKeys.length;
 }
 

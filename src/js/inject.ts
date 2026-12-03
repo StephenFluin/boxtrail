@@ -66,7 +66,7 @@ function handleScrapeState(scrape: ScrapeSnapshot): void {
       if (activeScrapeId === scrape.id) {
         activeScrapeId = null;
         stopStatsTimeout();
-        banner.updateBannerStatus(`${scrape.label}: cancelled`);
+        banner.finishBanner(`${scrape.label}: cancelled`);
       }
       break;
     case ScrapeState.FAILED:
@@ -74,7 +74,7 @@ function handleScrapeState(scrape: ScrapeSnapshot): void {
         activeScrapeId = null;
         stopStatsTimeout();
         scheduler?.abort();
-        banner.updateBannerStatus(
+        banner.finishBanner(
           scrape.error
             ? `${scrape.label}: failed (${scrape.error})`
             : `${scrape.label}: failed`
