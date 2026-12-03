@@ -235,7 +235,7 @@ class AzadRequest<T> {
   }
 
   key(): string {
-    return `${this._request_type}#${this._url}`;
+    return `${this._request_type}#${urls.cacheKeyUrl(this._url)}`;
   }
 
   state(): base.State { return this._state; }
@@ -506,7 +506,8 @@ export async function makeAsyncRequest<T>(
 ): Promise<T> {
   // Same key as AzadRequest.key(), plus nocache so a request that must be
   // fresh never joins one that may come from the cache.
-  const key = `${request_type}#${urls.normalizeUrl(url, urls.getSite())}` +
+  const key = request_type + '#' +
+    urls.cacheKeyUrl(urls.normalizeUrl(url, urls.getSite())) +
     (nocache ? '#nocache' : '');
 
   let pending = inFlight.get(scheduler);

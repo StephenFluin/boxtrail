@@ -76,6 +76,30 @@ export function getOrderPaymentUrl(orderId: string, site: string) {
   return normalizeUrl(suffix, site);
 }
 
+// Query parameters Amazon adds for its own click tracking. They don't change
+// what a page shows, but they do change between visits.
+const TRACKING_PARAM = /^(ref_?|pd_rd_.*|pf_rd_.*|qid|sr|crid|sprefix|dib|dib_tag|content-id|_encoding)$/;
+
+// A stable identity for a page, for use as a cache key. Amazon's links carry
+// tracking such as /ref=ppx_yo_dt_b_order_details_o00 (o00 being the order's
+// position in the list, which changes as new orders arrive) and ?ref_=...;
+// keying the cache on those made repeat reports miss pages they already had.
+export function cacheKeyUrl(url: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch (_ex) {
+    return url;
+  }
+  parsed.pathname = parsed.pathname.replace(/\/ref=[^/]*/g, '');
+  const kept = Array.from(parsed.searchParams.entries())
+    .filter(([name]) => !TRACKING_PARAM.test(name))
+    .sort(([a], [b]) => a.localeCompare(b));
+  parsed.search = new URLSearchParams(kept).toString();
+  parsed.hash = '';
+  return parsed.toString();
+}
+
 export function normalizeUrl(url: string, site: string): string {
   if (!url.startsWith('https://')) {
     if(!url.startsWith(site)) {

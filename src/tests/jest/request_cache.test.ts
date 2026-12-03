@@ -8,6 +8,7 @@ import * as request from '../../js/request';
 import * as requestLog from '../../js/request_log';
 import * as requestScheduler from '../../js/request_scheduler';
 import * as stats from '../../js/statistics';
+import * as urls from '../../js/url';
 
 function makeScheduler(cache: cachestuff.Cache): requestScheduler.IRequestScheduler {
   const s = new stats.Statistics();
@@ -253,3 +254,27 @@ describe('request_log', () => {
   });
 });
 
+
+
+describe('url.cacheKeyUrl', () => {
+  test('drops positional /ref= segments and tracking parameters', () => {
+    const a = urls.cacheKeyUrl(
+      'https://www.amazon.com/gp/your-account/order-details/' +
+      'ref=ppx_yo_dt_b_order_details_o00?ie=UTF8&orderID=111-2&ref_=x');
+    const b = urls.cacheKeyUrl(
+      'https://www.amazon.com/gp/your-account/order-details/' +
+      'ref=ppx_yo_dt_b_order_details_o07?orderID=111-2&ie=UTF8');
+    expect(a).toBe(b);
+    expect(a).toBe(
+      'https://www.amazon.com/gp/your-account/order-details?ie=UTF8&orderID=111-2');
+  });
+
+  test('keeps parameters that change the page', () => {
+    expect(urls.cacheKeyUrl('https://www.amazon.com/x?orderID=1'))
+      .not.toBe(urls.cacheKeyUrl('https://www.amazon.com/x?orderID=2'));
+  });
+
+  test('leaves unparseable URLs alone', () => {
+    expect(urls.cacheKeyUrl('not a url')).toBe('not a url');
+  });
+});

@@ -306,7 +306,8 @@ const CACHE_KEY_PREFIX = 'AZAD_';
 // Bump this whenever a change makes existing cache entries wrong (new
 // fields, different parsing, a changed key format). Cached data survives
 // extension and Chrome updates otherwise.
-export const CACHE_SCHEMA_VERSION = 1;
+// 2: cache keys drop Amazon's click-tracking parts of URLs.
+export const CACHE_SCHEMA_VERSION = 2;
 const CACHE_SCHEMA_VERSION_KEY = 'cache_schema_version';
 
 // Clears the caches if they were written by a different cache schema
