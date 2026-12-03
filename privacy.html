@@ -1,24 +1,64 @@
 <!DOCTYPE html>
-<html>
-	<head>
-		<title>
-			Privacy Policy
-		</title>
-	</head>
-	<body>
-        	<h1>
-			<a href="https://chrome.google.com/webstore/detail/amazon-order-history-repo/mgkilgclilajckgnedgjgnfdokkgnibi">Amazon Order History Reporter</a>
-		</h1>
-		<p style="margin-left:0%">
-			This extension is able to query various Amazon shopping sites on your behalf.<br/><br/>
-			It only works when you have a tab open on one the Amazon sites and you are logged on.<br/><br/>
-			It does not share information about you or your Amazon accounts with anyone.<br/><br/>
-			It caches some of the data locally on your browser to accelerate performance.<br/><br/>
-<br/>
-			The option for "save order debug info" includes everything shown on the Orders page, Details Page, and Invoice page, which will show not only info about that order, but may also show info about other orders and recommendations.<br/><br/>
-			Shipping and billing addresses are also included. When sent, this info may be used by developers to improve the extension; it will not be intentionally made available to others.<br/><br/>
-<br/>
-			Source code is available at <a href="https://github.com/philipmulcahy/azad">GitHub</a> for your inspection.<br/><br/>
-		</p>
-	</body>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boxtrail privacy policy</title>
+  <style>
+    body { max-width: 680px; margin: 40px auto; padding: 0 16px;
+           font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+           color: #1e2430; }
+    h1 { font-size: 28px; }
+    h2 { font-size: 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+  <h1>Boxtrail privacy policy</h1>
+  <p>Boxtrail is a Chrome extension that builds reports from your Amazon
+    order history.</p>
+  <p><strong>Boxtrail doesn't collect any data.</strong> It has no
+    server, no account and no analytics, and it never sends your
+    information to its developer or anyone else. Everything below happens
+    on your own computer.</p>
+
+  <h2>What it reads</h2>
+  <p>When you ask for a report, Boxtrail opens your order, payment,
+    shipment and (if you choose) product pages on the Amazon site you're
+    signed in to, and reads the details it puts in the report. It uses the
+    session you already have with Amazon. It never sees or stores your Amazon
+    password.</p>
+
+  <h2>Where your data goes</h2>
+  <p>Nowhere. The only network requests Boxtrail makes are to the Amazon
+    site you're using, to read your own pages.</p>
+  <p>To make later reports faster, it stores what it has read in your
+    browser's extension storage on your computer. Your report settings are
+    stored with your Chrome profile and, if you use Chrome sync, synced by
+    Google like other extension settings. <strong>Clear cache</strong> in
+    the popup deletes the cached order data; removing the extension deletes
+    everything.</p>
+  <p>Data leaves your computer only if you download a CSV or a debug file and
+    share it yourself. Those files contain your orders, and may contain your
+    name and addresses.</p>
+
+  <h2>Permissions</h2>
+  <ul>
+    <li><strong>Access to Amazon sites:</strong> to read your order pages.</li>
+    <li><strong>Storage and unlimited storage:</strong> for your settings and
+      the cache of order data.</li>
+    <li><strong>Cookies:</strong> only for <em>Sign out of Amazon</em> in the
+      popup, which removes Amazon's sign-in cookies so you can switch
+      accounts.</li>
+    <li><strong>Context menus:</strong> for <em>Save order debug info</em>
+      on order links, which saves a file about that order to your computer
+      for troubleshooting.</li>
+  </ul>
+
+  <h2>Source code</h2>
+  <p>Boxtrail is open source under the Apache License 2.0, so you can check
+    all of this for yourself.</p>
+
+  <p>Boxtrail is not affiliated with, endorsed by or sponsored by Amazon.
+    "Amazon" is a trademark of Amazon.com, Inc. or its affiliates.</p>
+</body>
 </html>

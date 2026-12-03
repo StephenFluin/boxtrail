@@ -1,8 +1,8 @@
 {
-    "name": "azad",
+    "name": "boxtrail",
     "private": true,
-    "version": "1.16.28",
-    "description": "This extension extracts order history from your Amazon account.",
+    "version": "2.0.0",
+    "description": "Chrome extension that turns your Amazon order history into a table you can sort, filter and download as CSV.",
     "license": "Apache-2.0",
     "main": "background.js",
     "scripts": {
@@ -16,7 +16,7 @@
         "lint": "tsc -p tsconfig.json --noEmit",
         "eslint": "eslint --ignore-path .gitignore --ext .js,.ts .",
         "package": "utils/package.sh",
-        "private_package": "npm run package; cp azad.zip azad_$(git log -1 | grep commit | sed 's/^commit //' | cut -c 1-8 | head -1).zip",
+        "private_package": "npm run package; cp boxtrail.zip boxtrail_$(git rev-parse --short=8 HEAD).zip",
         "test": "npm run test_order && npm run test_jest",
         "test_order": "node --trace-uncaught build-node/nodejs_tests.bundle.js",
         "debug_order_tests": "node --inspect-brk build-node/nodejs_tests.bundle.js",
@@ -25,10 +25,6 @@
         "test_selenium": "npx jest --config jest.config.selenium.js",
         "open_chrome_test": "node utils/open_chrome_test.js",
         "winpackage": "utils\\winpackage.cmd"
-    },
-    "repository": {
-        "type": "git",
-        "url": "git@github.com:philipmulcahy/azad.git"
     },
     "devDependencies": {
         "@types/chrome": "0.0.233",

@@ -19,7 +19,7 @@ const projectRoot = path.join(__dirname, '..');
 if (fs.existsSync(projectRoot)) {
   const files = fs.readdirSync(projectRoot);
   files.forEach(file => {
-    if (/^azad.*\.zip$/.test(file)) {
+    if (/^boxtrail.*\.zip$/.test(file)) {
       const filePath = path.join(projectRoot, file);
       fs.rmSync(filePath, { force: true });
       console.log(`Removed: ${filePath}`);

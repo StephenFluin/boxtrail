@@ -644,7 +644,7 @@ function registerRightClickActions() {
   try {
     chrome.contextMenus.create({
       id: 'save_order_debug_info',
-      title: 'save order debug info',
+      title: 'Save order debug info (Boxtrail)',
       contexts: ['link'],
     });
   } catch (ex) {

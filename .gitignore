@@ -1,8 +1,7 @@
 .DS_Store
 .idea
 *.swp
-azad_*.zip
-azad.zip
+boxtrail*.zip
 build
 build-node
 docs
@@ -16,3 +15,6 @@ src/generated/**
 src/grammar/.antlr
 selenium.config.json
 chromedriver.log
+
+# Local Claude Code settings
+.claude/

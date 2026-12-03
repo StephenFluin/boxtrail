@@ -1,72 +1,54 @@
-# Azad For Developers
+# Developing Boxtrail
 
-(c) Philip Mulcahy 2021
+## Setup
 
-## required development package(s)
-Node.js®, available at https://nodejs.org
+You need [Node.js](https://nodejs.org) 20 or later (`.tool-versions` pins the
+version used day to day).
 
-## known to be viable development platforms
-MacOS, Windows
-
-### MacOS
-* I use homebrew to install node.js and git.
-* clone the project source code or fork it: https://github.com/philipmulcahy/azad
-* there are a bunch of convenience commands in the npm project file such as:
-  * npm run build
-  * npm run lint
-  See below for a more complete list.
-
-### Windows
-* Install Node.js® from https://nodejs.org. Enable the option to install Chocolatey, Python 2, and Visual Studio Build Tools.
-* Install GitHub Desktop from https://desktop.github.com.
-* Go to https://github.com/philipmulcahy/azad and create a fork (unless you own the repo).
-* Open GitHub Desktop, go to File, Clone Repository, clone from your azad fork.
-* Start CMD
-* 	CD %UserProfile%\Documents\GitHub\azad
-(This is the path shown by GitHub Desktop)
-* 	npm install --init
-
-
-## linting (uses npm lint tools)
 ```
-npm run lint
+npm install
 ```
 
-## building
-```
-npm run build
-```
+## Everyday commands
 
-## packaging; this includes building
-### for MacOS
-```
-npm run package
-```
-### for Windows
-```
-npm run winpackage
-```
+| Command | What it does |
+|---|---|
+| `npm run dev` (or `npm run watch`) | Rebuilds `build/` whenever a source file changes |
+| `npm run build` | Clean build of the extension into `build/`, with type checking |
+| `npm run lint` | Type checks everything, including tests |
+| `npm run eslint` | Lints JavaScript and TypeScript |
+| `npm test` | Order-scraping tests, then the Jest suite |
+| `npm run package` | Builds and zips the extension as `boxtrail.zip` for the Chrome Web Store |
 
-## installing your development version locally on chrome
-* Open chrome, and type chrome://extensions in the address bar.
-* Enable the Developer mode slider.
-* Disable or remove the store version of the extension.
-* Click "Load unpacked".
-* Navigate to the build folder.
-* You'll need to repeat this process each time you make a change to the extension.
+`npm run winpackage` does the packaging step on Windows.
 
-## installing "secret" unit test data
-(secret because the data contains order details of contributors to the project)
-```
-pushd src/tests
-git clone git@github.com:philipmulcahy/azad_test_data.git
-```
+## Trying your build in Chrome
 
-## running 'unit' tests
-* build (see above)
-* open/refresh src/tests/tests.html in your browser
+1. Run `npm run dev`.
+2. Open `chrome://extensions`, turn on **Developer mode**, click
+   **Load unpacked** and choose the `build` folder.
+3. After a rebuild, click the reload icon on Boxtrail's card, then reload
+   the Amazon tab: content scripts only update when the page loads.
 
-## edit-test-loop
-Remember to re-build, reload the extension on the chrome://extensions page and reload the targeted amazon page after saving changes to files.
+## Tests
 
-Tip: `inject.ts` is the entrypoint for the extension. That's a good place to start investigating the code.
+Jest tests live in `src/tests/jest`. Some tests read real Amazon pages that
+users contributed to the original project. That data contains people's
+orders, so it isn't public: those tests look for it in
+`src/tests/azad_test_data` and skip when it isn't there.
+
+## Where to start reading
+
+- `src/js/inject.ts`: the content script on Amazon pages, and the entry point
+  for scraping and showing reports.
+- `src/js/background.ts`: the service worker that coordinates scrapes and
+  relays messages.
+- `src/js/control.ts`: the popup.
+- `src/js/request.ts` and `src/js/cachestuff.ts`: fetching and caching.
+- `src/js/order_list_page.ts`: reading order lists, including the incremental
+  top-up.
+- `src/js/table.ts` and `src/js/report_shell.ts`: the report page.
+
+Order list pages and some detail pages are rendered by Amazon's JavaScript,
+so they're loaded in hidden iframes (`src/js/iframe-worker.ts`) rather than
+fetched directly.

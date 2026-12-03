@@ -1,0 +1,26 @@
+Boxtrail
+Copyright 2026 Stephen Fluin
+
+This product is a modified version of Azad (Amazon Order History Reporter),
+https://github.com/philipmulcahy/azad
+Copyright 2017-2026 Philip Mulcahy and contributors.
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Modifications made in Boxtrail, starting from Azad v1.16.28
+(upstream commit 9ab7114):
+- Renamed to Boxtrail, with a new icon and visual design.
+- Removed the paid subscription (ExtensionPay) and donation requests; all
+  features are free.
+- Removed remote logging to the original author's server; the extension
+  makes no network requests other than to Amazon.
+- Redesigned the popup, the in-page progress display and the report page.
+- Reworked caching so repeat reports fetch far fewer pages: incremental
+  order lists, permanent caching of settled data, stable cache keys, and
+  sharing of identical in-flight requests.
+- Added an option to slow down page loads, and a per-page-type breakdown
+  of a report's requests.
+- Build, test and tooling fixes.
+Files carried over from Azad keep their original copyright notices.
+
+"Amazon" is a trademark of Amazon.com, Inc. or its affiliates. Boxtrail
+is not affiliated with, endorsed by or sponsored by Amazon.

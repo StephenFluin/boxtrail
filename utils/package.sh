@@ -1,17 +1,13 @@
 #!/bin/bash
+# Build a clean copy of the extension and zip it for the Chrome Web Store.
 
-cd $(dirname $0)/..
-rm -f azad.zip
+cd "$(dirname "$0")/.."
+rm -f boxtrail.zip
 DIRT=$(git status --porcelain=v2)
-if [[ -n $DIRT ]]; then echo "Dirty client!"; echo "${DIRT}"; echo "quitting"; exit; fi;
-npm run clean
-npm run generate_code
-npm run lint && npm run build
-cp -r build dist
-rm dist/alltests.bundle.js
-zip -r azad.zip dist
-rm -r dist
+if [[ -n $DIRT ]]; then echo "Uncommitted changes:"; echo "${DIRT}"; echo "Commit or stash them first."; exit 1; fi
+npm run build || exit 1
+(cd build && zip -qr ../boxtrail.zip .)
 
-echo "To test changes, go to chrome://extensions, enable the Developer mode slider, remove the store version of the extension, click 'Load unpacked', and navigate to the build folder."
-echo "If you are the extension owner, go to https://chrome.google.com/webstore/developer/edit/mgkilgclilajckgnedgjgnfdokkgnibi and upload the zip file."
-
+echo "Built boxtrail.zip."
+echo "To try it: chrome://extensions > Developer mode > Load unpacked > build/."
+echo "To publish: upload boxtrail.zip in the Chrome Web Store developer dashboard."

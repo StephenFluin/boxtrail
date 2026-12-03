@@ -7,7 +7,7 @@ setlocal
 
 :: Set variables. Use single-quotes if names contain spaces.
 set Source=build
-set ZipFile=azad.zip
+set ZipFile=boxtrail.zip
 
 
 :: Go to parent of folder containing this cmd.
@@ -30,15 +30,12 @@ powershell -ExecutionPolicy ByPass -Command Compress-Archive %Source% %ZipFile%
 :: echo.123456789_123456789_123456789_123456789_123456789_123456789_123456789_12
 echo.########################################################################
 echo.# To test changes, go to chrome://extensions, enable Developer mode,
-echo.#   remove the store version of the extension, click "Load unpacked",
+echo.#   click "Load unpacked",
 echo.#   navigate to
 echo.#   %CD%\%Source%
 echo.#   then click the Select Folder button.
-echo.# When changes are tested and satisfactory, use GitHub Desktop to upload
-echo.#   them to GitHub, then submit a Pull Request.
-echo.# If you are the extension owner, go to
-echo.#   https://chrome.google.com/webstore/developer/edit/mgkilgclilajckgnedgjgnfdokkgnibi
-echo.#   and upload %CD%\%ZipFile%.
+echo.# To publish, upload %CD%\%ZipFile% in the Chrome Web Store
+echo.#   developer dashboard.
 echo.########################################################################
 
 endlocal
