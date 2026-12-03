@@ -1,6 +1,7 @@
 /* Copyright(c) 2024 Philip Mulcahy. */
 
 import * as modal from './modal';
+import * as request_log from './request_log';
 
 export function addBanner(statusText?: string): void {
   removeBanner();
@@ -17,6 +18,8 @@ export function addBanner(statusText?: string): void {
   open.
 </p>
 <p class="azad_banner_status"></p>
+<div class="azad_banner_progress"></div>
+<div class="azad_banner_breakdown"></div>
   `;
 
   parent.insertBefore(a, parent.firstChild);
@@ -25,11 +28,66 @@ export function addBanner(statusText?: string): void {
   }
 }
 
+// Where the progress bar goes: under the status line, above the breakdown.
+export function progressSlot(): HTMLElement {
+  return document.body.querySelector('.azad_banner_progress') ??
+    modal.statusSlot();
+}
+
 export function updateBannerStatus(statusText: string): void {
   const statusElem = document.body.querySelector('.azad_banner_status');
   if (statusElem !== null) {
     statusElem.textContent = statusText;
   }
+}
+
+// Shows where the report's requests are going, one row per kind of page.
+export function updateBreakdown(rows: request_log.Row[]): void {
+  const elem = document.body.querySelector('.azad_banner_breakdown');
+  if (elem === null) {
+    return;
+  }
+  elem.replaceChildren();
+  if (rows.length === 0) {
+    return;
+  }
+
+  const fmt = (n: number) => n.toLocaleString();
+  const table = document.createElement('table');
+  const head = table.createTHead().insertRow();
+  for (const text of ['Pages', 'Done', 'From Amazon', 'From cache']) {
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.textContent = text;
+    head.appendChild(th);
+  }
+
+  const body = table.createTBody();
+  for (const row of rows) {
+    const c = row.counts;
+    const tr = body.insertRow();
+    const name = document.createElement('th');
+    name.scope = 'row';
+    name.textContent = row.label;
+    tr.appendChild(name);
+    tr.insertCell().textContent = `${fmt(request_log.done(c))} of ${fmt(c.requested)}`;
+    tr.insertCell().textContent =
+      fmt(c.fetched) + (c.failed ? ` (${fmt(c.failed)} failed)` : '');
+    // Duplicates answered by an identical request in flight never reach
+    // Amazon, so they count with the cache.
+    tr.insertCell().textContent = fmt(c.cached + c.shared);
+  }
+
+  const note = document.createElement('p');
+  note.className = 'azad_banner_breakdown_note';
+  note.textContent =
+    'Each order needs its own detail page, and usually a payment page and ' +
+    'a tracking page per package, so a year of orders can mean several ' +
+    'hundred pages. Pages from the cache are instant. Next time, only ' +
+    'orders from the last 60 days and this year\'s order list are ' +
+    'fetched again.';
+
+  elem.append(table, note);
 }
 
 // Ends the banner's run: shows the final message and a button that closes

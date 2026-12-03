@@ -5,6 +5,7 @@
 import * as cachestuff from '../../js/cachestuff';
 import * as orderListPage from '../../js/order_list_page';
 import * as request from '../../js/request';
+import * as requestLog from '../../js/request_log';
 import * as requestScheduler from '../../js/request_scheduler';
 import * as stats from '../../js/statistics';
 
@@ -214,10 +215,41 @@ describe('request.orderCachePolicy', () => {
       .toBe(request.RECENT_ORDER_CACHE_MAX_AGE_MILLIS);
   });
 
-  test('passes shouldCache through', () => {
-    const policy = request.orderCachePolicy<string>(null, now, id => !!id);
-    expect(policy.shouldCache?.('')).toBe(false);
-    expect(policy.shouldCache?.('1Z999')).toBe(true);
+  test('applies shouldCacheWhileRecent only to recent orders', () => {
+    const recent = request.orderCachePolicy<string>(null, now, id => !!id);
+    expect(recent.shouldCache?.('')).toBe(false);
+    expect(recent.shouldCache?.('1Z999')).toBe(true);
+
+    const settled = request.orderCachePolicy<string>(
+      new Date('2027-03-01'), now, id => !!id);
+    expect(settled.shouldCache).toBeUndefined();
+  });
+});
+
+describe('request_log', () => {
+  test('counts requests by kind and outcome', async () => {
+    requestLog.reset();
+    const execute = jest.fn(async () => ({
+      target: { responseText: 'D', responseURL: 'https://www.amazon.com/d' },
+    }));
+    const scheduler = makeScheduler({
+      get: jest.fn().mockResolvedValue(undefined),
+      set: jest.fn().mockResolvedValue(undefined),
+      clear: async () => {},
+      hitCount: () => 0,
+    });
+    const make = () => request.makeAsyncRequest(
+      'https://www.amazon.com/d', 'extractDetailPromise', { execute },
+      (evt) => evt.target.responseText, scheduler, '1', false, 'test',
+    );
+
+    await Promise.all([make(), make()]);
+
+    expect(requestLog.rows()).toEqual([{
+      requestType: 'extractDetailPromise',
+      label: 'Order detail pages',
+      counts: { requested: 2, fetched: 1, cached: 0, shared: 1, failed: 0 },
+    }]);
   });
 });
 

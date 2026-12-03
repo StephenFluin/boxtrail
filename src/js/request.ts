@@ -2,6 +2,7 @@
 
 import * as base from './request_base';
 import * as iframeWorker from './iframe-worker';
+import * as request_log from './request_log';
 import * as request_scheduler from './request_scheduler';
 import * as stats from './statistics';
 import * as throttle from './throttle';
@@ -34,18 +35,23 @@ export const RECENT_ORDER_CACHE_MAX_AGE_MILLIS = DAY_MILLIS;
 // Cache policy for pages about one order (details, payments, items,
 // tracking): refreshed daily while the order is recent, then cached
 // forever. An unknown date counts as recent.
+// shouldCacheWhileRecent can refuse to cache a result that may just be
+// early (e.g. no tracking number yet). It isn't applied to settled orders,
+// whose results won't improve, so they're never fetched again.
 export function orderCachePolicy<T>(
   orderDate: Date | null,
   now: Date = new Date(),
-  shouldCache?: (value: T) => boolean,
+  shouldCacheWhileRecent?: (value: T) => boolean,
 ): CachePolicy<T> {
   const known = orderDate !== null && !isNaN(orderDate.getTime());
   const recent = !known ||
     now.getTime() - orderDate.getTime() < RECENT_ORDER_MILLIS;
-  return {
-    maxAgeMillis: recent ? RECENT_ORDER_CACHE_MAX_AGE_MILLIS : undefined,
-    shouldCache,
-  };
+  return recent
+    ? {
+      maxAgeMillis: RECENT_ORDER_CACHE_MAX_AGE_MILLIS,
+      shouldCache: shouldCacheWhileRecent,
+    }
+    : {};
 }
 
 function makeXHRTask(
@@ -197,6 +203,7 @@ class AzadRequest<T> {
   _resolve_response: (response: IResponse<T>) => void;
   _reject_response: (error :string) => void;
   _response: Promise<IResponse<T>>;
+  _from_cache = false;
 
   constructor(
     url: string,
@@ -353,6 +360,7 @@ class AzadRequest<T> {
   async D_CacheHit(converted: T) {
     this.check_state(base.State.DEQUEUED);
     this.change_state(base.State.CACHE_HIT);
+    this._from_cache = true;
     this._scheduler.stats().increment(stats.OStatsKey.CACHE_HIT_COUNT);
     setTimeout(() => this.IJK_Success(converted), 0);
   }
@@ -507,10 +515,17 @@ export async function makeAsyncRequest<T>(
     inFlight.set(scheduler, pending);
   }
 
+  request_log.requested(request_type);
+
   const existing = pending.get(key);
   if (existing) {
     console.debug('joining in-flight request', key);
-    return existing as Promise<T>;
+    const joined = existing as Promise<T>;
+    joined.then(
+      () => request_log.finished(request_type, 'shared'),
+      () => request_log.finished(request_type, 'failed'),
+    );
+    return joined;
   }
 
   const req = new AzadRequest(
@@ -526,6 +541,11 @@ export async function makeAsyncRequest<T>(
   );
 
   const result = req.response().then(response => response.result);
+  result.then(
+    () => request_log.finished(
+      request_type, req._from_cache ? 'cached' : 'fetched'),
+    () => request_log.finished(request_type, 'failed'),
+  );
   pending.set(key, result);
   const requests = pending;
   const forget = () => requests.delete(key);

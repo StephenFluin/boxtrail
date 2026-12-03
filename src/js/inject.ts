@@ -18,6 +18,7 @@ import * as notice from './notice';
 import * as periods from './periods';
 import * as pageType from './page_type';
 import * as ports from './ports';
+import * as request_log from './request_log';
 import * as request_scheduler from './request_scheduler';
 import { ScrapeSnapshot, ScrapeState } from './scrape';
 import * as signin from './signin';
@@ -103,6 +104,7 @@ function setStatsTimeout() {
   const sendStatsMsg = async () => {
     await _stats.publish(ports.getBackgroundPort, getScheduler().purpose());
     azad_table.updateProgressBar(_stats);
+    banner.updateBreakdown(request_log.rows());
   };
 
   stopStatsTimeout();
@@ -122,6 +124,7 @@ function resetScheduler(purpose: string): void {
   }
 
   _stats = new stats.Statistics();
+  request_log.reset();
   scheduler = request_scheduler.create(purpose, ports.getBackgroundPort, _stats);
   setStatsTimeout();
 }

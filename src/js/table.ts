@@ -9,7 +9,6 @@ import * as colspec from './colspec';
 import * as csv from './csv';
 import * as datatable_wrap from './datatable_wrap';
 import * as diagnostic_download from './diagnostic_download';
-import * as modal from './modal';
 import * as notice from './notice';
 import * as progress_bar from './progress_bar';
 import * as request_scheduler from './request_scheduler';
@@ -389,7 +388,7 @@ async function reallyDisplay(
 
 function addProgressBar(): void {
   lastSeenProgressRatio = -1.0;
-  progress_indicator = progress_bar.addProgressBar(modal.statusSlot());
+  progress_indicator = progress_bar.addProgressBar(banner.progressSlot());
 }
 
 function addCsvButton(
