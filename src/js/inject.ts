@@ -18,6 +18,7 @@ import * as notice from './notice';
 import * as periods from './periods';
 import * as pageType from './page_type';
 import * as ports from './ports';
+import * as report_shell from './report_shell';
 import * as request_log from './request_log';
 import * as request_scheduler from './request_scheduler';
 import { ScrapeSnapshot, ScrapeState } from './scrape';
@@ -47,11 +48,13 @@ function handleScrapeState(scrape: ScrapeSnapshot): void {
   switch (scrape.state) {
     case ScrapeState.STARTING:
       activeScrapeId = scrape.id;
+      report_shell.setPeriod(scrape.label);
       azad_table.prepareForScrape(statusText, scrape.kind === 'orders');
       break;
     case ScrapeState.RUNNING:
       if (activeScrapeId !== scrape.id) {
         activeScrapeId = scrape.id;
+        report_shell.setPeriod(scrape.label);
         azad_table.prepareForScrape(statusText, scrape.kind === 'orders');
       } else {
         banner.updateBannerStatus(statusText);
@@ -147,7 +150,6 @@ async function fetchAndShowOrders(
   fetchOrders: (
     scheduler: request_scheduler.IRequestScheduler,
   ) => Promise<azad_order.IOrder[]>,
-  client: string,
   tableType: string,
   scrapeId?: string,
 ): Promise<HTMLTableElement | undefined> {
@@ -162,9 +164,6 @@ async function fetchAndShowOrders(
     return await azad_table.display(
       orderPromises,
       tableType,
-      true,
-      ports.getBackgroundPort,
-      client,
       () => isCurrentScrape(scrapeId),
     );
   } finally {
@@ -174,14 +173,12 @@ async function fetchAndShowOrders(
 
 function fetchAndShowOrdersByYears(
   years: number[],
-  client: string,
   tableType: string,
   scrapeId?: string,
 ): Promise<HTMLTableElement | undefined> {
   return fetchAndShowOrders(
     years.join(', '),
     (sched) => azad_order.getOrdersByYear(years, sched, () => true),
-    client,
     tableType,
     scrapeId,
   );
@@ -190,7 +187,6 @@ function fetchAndShowOrdersByYears(
 function fetchAndShowOrdersByRange(
   start_date: Date,
   end_date: Date,
-  client: string,
   tableType: string,
   scrapeId?: string,
 ): Promise<HTMLTableElement | undefined> {
@@ -207,7 +203,6 @@ function fetchAndShowOrdersByRange(
         sched,
         (d: Date | null): boolean => !!d && d >= start_date && d <= end_date,
       ),
-    client,
     tableType,
     scrapeId,
   );
@@ -260,11 +255,10 @@ function handleMessageFromBackgroundToRootContentPage(msg: Record<string, unknow
     case 'scrape_years':
       {
         const years = msg.years as number[] | undefined;
-        const client = msg.client as string;
         const tableType = (msg.table_type as string) || 'orders';
         const scrapeId = msg.scrape_id as string | undefined;
         if (years) {
-          void fetchAndShowOrdersByYears(years, client, tableType, scrapeId);
+          void fetchAndShowOrdersByYears(years, tableType, scrapeId);
         } else {
           void reportScrapeComplete(scrapeId);
         }
@@ -274,13 +268,11 @@ function handleMessageFromBackgroundToRootContentPage(msg: Record<string, unknow
       {
         const start_date: Date = new Date(msg.start_date as string);
         const end_date: Date = new Date(msg.end_date as string);
-        const client = msg.client as string;
         const tableType = (msg.table_type as string) || 'orders';
         const scrapeId = msg.scrape_id as string | undefined;
         void fetchAndShowOrdersByRange(
           start_date,
           end_date,
-          client,
           tableType,
           scrapeId,
         );
@@ -298,16 +290,12 @@ function handleMessageFromBackgroundToRootContentPage(msg: Record<string, unknow
     case 'transactions':
       {
         console.log('got transactions', msg.transactions);
-        const client = msg.client as string;
         const scrapeId = msg.scrape_id as string | undefined;
         void (async () => {
           try {
             await azad_table.display(
               Promise.resolve(msg.transactions as transaction.Transaction[]),
               'transactions',
-              true,
-              ports.getBackgroundPort,
-              client,
               () => isCurrentScrape(scrapeId),
             );
           } finally {

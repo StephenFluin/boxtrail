@@ -56,7 +56,6 @@
       ],
       "css": [
         "dataTables.dataTables.min.css",
-        "datatables_override.css",
         "inject.css"
       ],
       "js": [

@@ -102,10 +102,6 @@ const chrome_extension_options = {
                 { from: "src/img/icon48.png" },
                 { from: "src/img/icon32.png" },
                 { from: "src/img/icon16.png" },
-                { from: "src/img/sort_asc.png" },
-                { from: "src/img/sort_both.png" },
-                { from: "src/img/sort_desc.png" },
-                { from: "src/styles/datatables_override.css" },
                 { from: "src/styles/inject.css" },
                 { from: "src/styles/popup.css" }
             ]

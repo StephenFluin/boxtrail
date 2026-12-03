@@ -372,6 +372,7 @@ const ITEM_COLS: colspec.ColSpec[] = [
       function (entity: azad_entity.IEntity, td: HTMLElement): Promise<null> {
         const item = entity as azad_item.IItem;
         td.innerHTML = util.safe_new_tab_link(item.url, item.description);
+        td.title = item.description;  // the table shows two lines at most
         return Promise.resolve(null);
       },
     is_numeric: false,

@@ -169,8 +169,13 @@ function getToolbar(): HTMLElement {
     toolbar.id = id;
     toolbar.setAttribute('class', 'azad_toolbar');
     toolbar.setAttribute('role', 'toolbar');
-    toolbar.setAttribute('aria-label', 'Order report actions');
-    document.body.insertBefore(toolbar, document.body.firstChild);
+    toolbar.setAttribute('aria-label', 'Report actions');
+    const slot = document.querySelector('#azad_report .azad_report_toolbar_slot');
+    if (slot) {
+        slot.appendChild(toolbar);
+    } else {
+        document.body.insertBefore(toolbar, document.body.firstChild);
+    }
     return toolbar;
 }
 
@@ -185,6 +190,10 @@ export function clearBody(): void {
     Array.from(document.body.children).forEach(
         function(elem: Element) {
             if (elem.id === 'azad_modal_backdrop') {
+                return;
+            }
+            if (elem.id === 'azad_report') {
+                elem.remove();
                 return;
             }
             if( !(

@@ -16,10 +16,11 @@ function string_or_null(s: string | null | undefined) {
 
 export async function download(
   table: HTMLTableElement,
-  sums_for_spreadsheet: boolean
+  sums_for_spreadsheet: boolean,
+  fileStem: string = 'boxtrail',
 ): Promise<void> {
   const csv_string = make_csv_string(table, sums_for_spreadsheet);
-  await save_file.save(csv_string, 'amazon_order_history.csv');
+  await save_file.save(csv_string, `${fileStem}.csv`);
 }
 
 function make_csv_string(
@@ -29,7 +30,9 @@ function make_csv_string(
   function tableToArrayOfArrays(table: HTMLTableElement): string[][] {
     const rows: HTMLTableRowElement[] = Array.prototype.slice.call(table.rows);
     const result: string[][] = [];
-    for (let i = 0; i < rows.length + (sums_for_spreadsheet ? -1 : 0); ++i) {
+    // The last row is the on-screen totals footer: leave it out, and add
+    // spreadsheet formulas instead if asked.
+    for (let i = 0; i < rows.length - 1; ++i) {
       const cells = rows[i].cells;
       const cell_array: string[] = [];
       for (let j = 0; j < cells.length; ++j) {
@@ -52,7 +55,8 @@ function make_csv_string(
     }
     if (sums_for_spreadsheet) {
       // replace last row for use in a spreadsheet
-      const cells = rows[2].cells;
+      // Column types come from the first data row (or the header if none).
+      const cells = (rows[1] ?? rows[0]).cells;
       const cell_array: string[] = [];
       let x: string = '';
       let y = true;

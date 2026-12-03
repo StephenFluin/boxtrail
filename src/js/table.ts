@@ -9,6 +9,7 @@ import * as colspec from './colspec';
 import * as csv from './csv';
 import * as datatable_wrap from './datatable_wrap';
 import * as diagnostic_download from './diagnostic_download';
+import * as report_shell from './report_shell';
 import * as notice from './notice';
 import * as progress_bar from './progress_bar';
 import * as request_scheduler from './request_scheduler';
@@ -17,8 +18,6 @@ import * as stats from './statistics';
 import * as table_config from './table_config';
 import * as util from './util';
 
-const PLAIN_TABLE_BUTTON = 'Switch to plain table';
-const INTERACTIVE_TABLE_BUTTON = 'Switch to interactive table';
 
 'use strict';
 
@@ -168,9 +167,11 @@ async function addTable(
     value: string,
     help: string,
     hidden: boolean,
+    numeric: boolean = false,
   ) {
     const th = row.ownerDocument!.createElement('th');
-    th.setAttribute('class', 'azad_thClass');
+    th.setAttribute(
+      'class', 'azad_thClass azad_numeric_' + (numeric ? 'yes' : 'no'));
 
     if (hidden) {
       th.setAttribute('class', th.getAttribute('class') + ' azad_hidden');
@@ -201,8 +202,13 @@ async function addTable(
 
   console.log('adding table');
   table = <HTMLTableElement>doc.createElement('table');
+  const container =
+    doc.querySelector('#azad_report .azad_report_body') ?? doc.body;
+  const card = doc.createElement('div');
+  card.className = 'azad_table_card';
+  card.appendChild(table);
+  container.appendChild(card);
   console.log('added table');
-  document.body.appendChild(table);
   table.setAttribute('id', 'azad_order_table');
 
   table.setAttribute(
@@ -231,17 +237,15 @@ async function addTable(
     }
     return undefined;
   }
-  actual_cols.forEach( col_spec => {
+  actual_cols.forEach( (col_spec, index) => {
     const hidden: boolean = col_spec.hide_in_browser ? true: false;
-    [hr, fr].forEach(
-      parent_row => {
-        addHeader(
-          parent_row,
-          col_spec.field_name,
-          col_spec?.help ?? '',
-          hidden);
-      }
-    );
+    addHeader(
+      hr, col_spec.field_name, col_spec?.help ?? '', hidden,
+      col_spec.is_numeric);
+    // The footer holds column totals (filled in by datatable_wrap), so only
+    // the first cell gets a label.
+    addHeader(
+      fr, index === 0 ? 'Total' : '', '', hidden, col_spec.is_numeric);
   });
 
   const tbody = doc.createElement('tbody');
@@ -297,9 +301,6 @@ export function prepareForScrape(
 async function reallyDisplay(
   entities: azad_entity.IEntity[],
   tableType: string,
-  beautiful: boolean,
-  getBackgroundPort: ()=>Promise<chrome.runtime.Port | null>,
-  client: string,
   shouldRender: () => boolean = () => true,
 ): Promise<HTMLTableElement | undefined> {
   if (!shouldRender()) {
@@ -316,6 +317,7 @@ async function reallyDisplay(
   }
 
   util.clearBody();
+  report_shell.show(tableType);
   banner.addBanner(`Rendering ${tableType}...`);
 
   if (tableType !== 'transactions') {
@@ -353,31 +355,16 @@ async function reallyDisplay(
   }
 
   banner.removeBanner();
+  report_shell.setRowCount(
+    table.tBodies[0]?.rows.length ?? entities.length, tableType);
 
   $( () => {
     if (!shouldRender()) {
       return;
     }
-    if (beautiful) {
-      datatable_wrap.destroy();
-    }
-    util.removeButton(
-      beautiful ? INTERACTIVE_TABLE_BUTTON : PLAIN_TABLE_BUTTON);
-    util.addButton(
-      beautiful ? PLAIN_TABLE_BUTTON : INTERACTIVE_TABLE_BUTTON,
-      () => display(
-        Promise.resolve(entities),
-        tableType,
-        !beautiful,
-        getBackgroundPort,
-        client,
-      ),
-      'azad_table_button',
-    );
-    addCsvButton(entities, tableType, getBackgroundPort);
-    if (beautiful) {
-      datatable_wrap.init(cols);
-    }
+    datatable_wrap.destroy();
+    addCsvButton(tableType);
+    datatable_wrap.init(cols);
   });
 
   console.log('reallyDisplay returning');
@@ -391,23 +378,14 @@ function addProgressBar(): void {
   progress_indicator = progress_bar.addProgressBar(banner.progressSlot());
 }
 
-function addCsvButton(
-  entities: azad_entity.IEntity[],
-  tableType: string,
-  getBackgroundPort: ()=>Promise<chrome.runtime.Port | null>,
-): void {
-  const title = 'Download CSV';
-
+// The CSV holds every row the table would show with its current filter and
+// sort, not just the visible page.
+function addCsvButton(tableType: string): void {
   util.addButton(
-    title,
+    'Download CSV',
     async function() {
-      const table = await display(
-        Promise.resolve(entities),
-        tableType,
-        false,
-        getBackgroundPort,
-        'Boxtrail UI',
-      );
+      const table = datatable_wrap.exportTable() ??
+        document.getElementById('azad_order_table') as HTMLTableElement | null;
 
       if (!table) {
         return;
@@ -417,7 +395,7 @@ function addCsvButton(
         'show_totals_in_csv'
       );
 
-      csv.download(table, show_totals);
+      csv.download(table, show_totals, report_shell.fileStem(tableType));
     },
     'azad_table_button'
   );
@@ -426,9 +404,6 @@ function addCsvButton(
 export async function display(
   entities_promise: Promise<azad_entity.IEntity[]>,
   tableType: string,
-  beautiful: boolean,
-  getBackgroundPort: ()=>Promise<chrome.runtime.Port | null>,
-  client: string,
   shouldRender: () => boolean = () => true,
 ): Promise<HTMLTableElement | undefined> {
   const entities = await entities_promise;
@@ -439,34 +414,7 @@ export async function display(
   }
 
   console.log(`amazon_order_history_table.display starting for ${tableType}`);
-
-  if (entities.length >= 500 && beautiful) {
-    beautiful = false;
-
-    notice.showNotificationBar(
-      `Found ${entities.length} ${tableType}, so this is a plain table to ` +
-      'keep the page responsive. ' +
-      `Click "${INTERACTIVE_TABLE_BUTTON}" to sort and filter.`,
-      document
-    );
-  }
-
-  const table_promise: Promise<HTMLTableElement | undefined> = reallyDisplay(
-    entities,
-    tableType,
-    beautiful,
-    getBackgroundPort,
-    client,
-    shouldRender,
-  );
-
-  console.log(
-    'amazon_order_history_table.display then func returning ' +
-      'table promise.'
-  );
-
-  console.log('amazon_order_history_table.display returning');
-  return table_promise;
+  return reallyDisplay(entities, tableType, shouldRender);
 }
 
 export function dumpOrderDiagnostics(
