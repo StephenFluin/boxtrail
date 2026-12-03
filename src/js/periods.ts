@@ -119,7 +119,13 @@ async function getYearsFromHtml(): Promise<number[]> {
 
   async function getDoc(): Promise<Document> {
     console.log('fetching', url, 'for getYears()');
-    const readyXPath = '//option[contains(@id, "timeFilterDropdown")]';
+    // Ready once the year dropdown is there: either the markup yearsFromDoc
+    // reads, or the older timeFilterDropdown ids. Waiting only for the
+    // latter made every lookup sit out the full timeout on current pages.
+    const readyXPath = [
+      '//select[@name="orderFilter" or @name="timeFilter"]/option[@value]',
+      '//option[contains(@id, "timeFilterDropdown")]',
+    ].join(' | ');
 
     const response = await iframeWorker.fetchURL(
       url, readyXPath, 'extract available years');

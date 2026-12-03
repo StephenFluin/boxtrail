@@ -538,10 +538,18 @@ async function waitForXPathToMatch(
   const DEADLINE_MILLIS = 10 * 1000;
   const INCREMENT_MILLIS = 500;
   const url = doc.documentURI;
-  const backgroundPort = await ports.getBackgroundPort();
 
+  // Asks for the port each time: it disconnects if the service worker
+  // restarts, and getBackgroundPort reconnects. A missed keepalive is
+  // harmless, so it never breaks the page load.
   function sendKeepAlive() {
-    backgroundPort?.postMessage({ action: 'keepalive' });
+    void ports.getBackgroundPort().then(port => {
+      try {
+        port?.postMessage({ action: 'keepalive' });
+      } catch (ex) {
+        console.debug('waitForXPathToMatch keepalive failed:', ex);
+      }
+    });
   }
 
   function matched(): boolean {
@@ -591,7 +599,9 @@ async function waitForXPathToMatch(
     return true;
   }
 
-  console.warn('waitForXPathToMatch timing out', url, xpath);
+  // Expected, e.g. for the empty page after the last page of a list, so not
+  // a warning; callers decide whether it matters.
+  console.log('waitForXPathToMatch gave up waiting', url, xpath);
   return false;
 }
 
