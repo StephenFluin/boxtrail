@@ -36,8 +36,7 @@ your computer unless you download a CSV.
 Works on amazon.com, .ca, .co.uk, .com.au, .com.mx, .de, .es, .fr, .in, .it,
 .co.jp and more.
 
-Open source under the Apache License 2.0, based on Azad (Amazon Order
-History Reporter) by Philip Mulcahy.
+Open source under the Apache License 2.0.
 
 Boxtrail is not affiliated with, endorsed by or sponsored by Amazon.
 "Amazon" is a trademark of Amazon.com, Inc. or its affiliates.

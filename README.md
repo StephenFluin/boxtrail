@@ -121,9 +121,7 @@ share it. See [privacy.html](privacy.html).
 
 See [DEVELOP.md](DEVELOP.md).
 
-## Credits and license
+## License
 
-Boxtrail is a modified version of
-[Azad](https://github.com/philipmulcahy/azad) (Amazon Order History Reporter)
-by Philip Mulcahy and contributors. Both are licensed under the
-[Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for what has changed.
+Boxtrail is licensed under the [Apache License 2.0](LICENSE). See
+[NOTICE](NOTICE) for attribution.
