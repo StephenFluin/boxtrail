@@ -80,8 +80,10 @@ import * as transaction from './transaction';
 import * as util from './util';
 
 // How long fetchURL waits for its iframe worker to answer: the page has to
-// load, and then waitForXPathToMatch may poll for up to 10s.
-export const FETCH_URL_TIMEOUT_MILLIS = 60 * 1000;
+// load, and then waitForXPathToMatch may wait for up to 10s. In a background
+// tab Chrome may run the worker's timers only once a minute, so allow for
+// that too.
+export const FETCH_URL_TIMEOUT_MILLIS = 120 * 1000;
 
 const IFRAME_CLASS = 'boxtrail-iframe-worker';
 const IFRAME_CONTAINER_CLASS = 'boxtrail-iframe-worker-container';
@@ -89,7 +91,7 @@ const IFRAME_BOX_ID = 'boxtrail-iframe-box';
 
 export type IframeInstructionMessage =
   | { action: 'scrape_transactions'; client?: string; start_date?: string; end_date?: string; years?: string[]; scrape_id?: string; full_pull?: boolean }
-  | { action: 'fetch_url'; url: string; xpath: string; guid: string };
+  | { action: 'fetch_url'; url: string; xpath: string; guid: string; empty_xpath?: string };
 
 export type FetchUrlResponseWithGuid = {
   action: 'fetch_url_response';
@@ -292,6 +294,8 @@ function removeThisIframe(): void {
  * @param xpath that will match when the HTML is properly "baked".
  * @param purpose visual note about why this execution task is active
  * @param timeoutMillis give up (and remove the iframe) after this long.
+ * @param emptyXpath matches a loaded page that has nothing for xpath to find;
+ *                   see waitForXPathToMatch.
  * @returns
  * @throws string: starts with "Timed out" if the worker never answered.
  */
@@ -300,6 +304,7 @@ export function fetchURL(
   xpath: string,
   purpose: string,
   timeoutMillis: number = FETCH_URL_TIMEOUT_MILLIS,
+  emptyXpath: string = '',
 ): Promise<FetchResponse> {
   const guid: string = crypto.randomUUID();
 
@@ -309,6 +314,7 @@ export function fetchURL(
     xpath,
     guid,
     purpose,
+    empty_xpath: emptyXpath,
   };
 
   return new Promise<FetchResponse>((resolve, reject) => {
@@ -478,7 +484,8 @@ export async function handleInstructionsResponse(msg: unknown): Promise<void> {
         let status = 'OK';
 
         try {
-          html = await getBakedHtml(typedMsg.url, completionXPath);
+          html = await getBakedHtml(
+            typedMsg.url, completionXPath, typedMsg.empty_xpath ?? '');
         } catch (ex) {
           status = ex as string;
         }
@@ -526,23 +533,44 @@ function removeIframeContainerIfPresentAndEmpty(): void {
   modal.removeIfEmpty();
 }
 
+// How long waitForXPathToMatch waits for its xpath before giving up.
+export const XPATH_WAIT_MILLIS = 10 * 1000;
+
+// How long a fully loaded page must keep matching emptyXpath before
+// waitForXPathToMatch believes it really has nothing to show.
+export const EMPTY_SETTLE_MILLIS = 2 * 1000;
+
+const XPATH_POLL_MILLIS = 500;
+
 /**
- * Repeatedly polls the document to see if xpath matches.
- * If it doesn't match for long enough, the function times out + returns false.
+ * Waits for xpath to match the document.
+ * If it doesn't match for long enough, the function gives up + returns false.
  * If it matches, it immediately returns true.
+ *
+ * Time is measured by the clock, not by counting timer ticks, and the
+ * document is also re-checked whenever it changes or finishes loading: Chrome
+ * slows timers in a background tab to as little as one tick a minute, which
+ * used to stretch this wait far past the caller's own timeout.
+ *
  * @param doc - the doc we're observing.
  * @param xpath - xpath string to attempt matching. If empty then match after
  *                timing out.
- * @returns boolean: true for matched, false for timed out.
+ * @param emptyXpath - optional xpath that matches when the page has loaded
+ *                     with nothing for xpath to find (e.g. an order list for
+ *                     a year with no orders). Once the document has finished
+ *                     loading and this has matched for EMPTY_SETTLE_MILLIS,
+ *                     we give up early rather than sit out the full wait.
+ * @returns boolean: true for matched, false for gave up.
  */
-async function waitForXPathToMatch(
+export function waitForXPathToMatch(
   doc: HTMLDocument,
   xpath: string,
+  emptyXpath: string = '',
 ): Promise<boolean> {
-  let elapsedMillis: number = 0;
-  const DEADLINE_MILLIS = 10 * 1000;
-  const INCREMENT_MILLIS = 500;
   const url = doc.documentURI;
+  const startMillis = Date.now();
+  let emptySinceMillis: number | null = null;
+  let lastCheckMillis = 0;
 
   // Asks for the port each time: it disconnects if the service worker
   // restarts, and getBackgroundPort reconnects. A missed keepalive is
@@ -557,57 +585,95 @@ async function waitForXPathToMatch(
     });
   }
 
-  function matched(): boolean {
-    if (xpath == '') {
+  function matches(candidate: string): boolean {
+    if (candidate == '') {
       return false;
     }
 
     try {
-      const match = extraction.findSingleNodeValue(
-        xpath,
+      return extraction.findSingleNodeValue(
+        candidate,
         doc.documentElement,
         'waitForXPathToMatch'
-      );
-
-      if (match != null) {
-        console.log(`waitForXpathToMatch matched ${url} ${xpath}`);
-        return true;
-      }
-    } catch (ex) {
-      const exs = util.stringifyError(ex);
-      const msg = `waitForXPathToMatch - match - findSingleNodeValue threw: ${exs}`;
-      console.debug(msg);
-      // Do nothing: I should not have had findSingleNodeValue throw when it
-      // doesn't find stuff.
+      ) != null;
+    } catch (_ex) {
+      // findSingleNodeValue throws when it finds nothing.
+      return false;
     }
-
-    return false;
   }
 
-  while (elapsedMillis <= DEADLINE_MILLIS) {
-    console.log(`waitForXPathToMatch waiting ${INCREMENT_MILLIS} ${url} ${xpath}`);
-    sendKeepAlive();
-    await new Promise(r => setTimeout(r, INCREMENT_MILLIS));
-    elapsedMillis += INCREMENT_MILLIS;
-    console.log(`waitForXPathToMatch elapsedMillis ${elapsedMillis}, ${url}, ${xpath}`);
+  // undefined: keep waiting.
+  function verdict(): boolean | undefined {
+    const now = Date.now();
+    lastCheckMillis = now;
 
-    if (matched()) {
-      console.log(`waitForXPathToMatch complete ${url} ${xpath}`);
+    if (matches(xpath)) {
+      console.log(`waitForXPathToMatch matched ${url} ${xpath}`);
       return true;
     }
+
+    if (now - startMillis >= XPATH_WAIT_MILLIS) {
+      if (xpath == '') {
+        return true;
+      }
+
+      // Expected, e.g. for the empty page after the last page of a list, so
+      // not a warning; callers decide whether it matters.
+      console.log('waitForXPathToMatch gave up waiting', url, xpath);
+      return false;
+    }
+
+    if (doc.readyState == 'complete' && matches(emptyXpath)) {
+      emptySinceMillis ??= now;
+
+      if (now - emptySinceMillis >= EMPTY_SETTLE_MILLIS) {
+        console.log('waitForXPathToMatch found an empty page', url, xpath);
+        return false;
+      }
+    } else {
+      emptySinceMillis = null;
+    }
+
+    return undefined;
   }
 
-  // One last time after the timer has expired, because there's no guarantee
-  // that we've tested even once so far.
-  if (matched() || xpath == '') {
+  return new Promise<boolean>((resolve) => {
+    let observer: MutationObserver | undefined = undefined;
+
+    const check = () => {
+      const result = verdict();
+
+      if (result === undefined) {
+        return;
+      }
+
+      clearInterval(timer);
+      observer?.disconnect();
+      doc.removeEventListener('readystatechange', check);
+      sendKeepAlive();
+      resolve(result);
+    };
+
+    const timer = setInterval(() => {
+      sendKeepAlive();
+      check();
+    }, XPATH_POLL_MILLIS);
+
+    // Not slowed down in a background tab, unlike the timer.
+    if (typeof MutationObserver != 'undefined' && doc.documentElement) {
+      observer = new MutationObserver(() => {
+        if (Date.now() - lastCheckMillis >= XPATH_POLL_MILLIS / 2) {
+          check();
+        }
+      });
+
+      observer.observe(
+        doc.documentElement, {childList: true, subtree: true});
+    }
+
+    doc.addEventListener('readystatechange', check);
     sendKeepAlive();
-    return true;
-  }
-
-  // Expected, e.g. for the empty page after the last page of a list, so not
-  // a warning; callers decide whether it matters.
-  console.log('waitForXPathToMatch gave up waiting', url, xpath);
-  return false;
+  });
 }
 
 /**
@@ -617,15 +683,17 @@ async function waitForXPathToMatch(
  * @param url - xpath string to attempt matching.
  * @param completionXPath - xpath string to attempt matching. If empty, then
  * completion is deemed after 10s.
+ * @param emptyXPath - see waitForXPathToMatch.
  * @returns string: "baked" html.
  * @throws string: comments on failure.
  */
 async function getBakedHtml(
   url: string,
   completionXPath: string,
+  emptyXPath: string = '',
 ): Promise<string> {
   console.log(`getBakedHtml(${url}, ${completionXPath}) starting`);
-  await waitForXPathToMatch(document, completionXPath);
+  await waitForXPathToMatch(document, completionXPath, emptyXPath);
   const bakedHtml = document.documentElement.outerHTML;
 
   if (bakedHtml == '') {

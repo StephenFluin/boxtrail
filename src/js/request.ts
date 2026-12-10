@@ -143,10 +143,12 @@ function makeDynamicFetchTask(
   url: string,
   readyXPath: string,
   purpose: string,
+  emptyXPath: string = '',
 ): IFetcher {
   return {
     execute: async function(): Promise<BoxtrailResponseEvent>{
-      const response = await iframeWorker.fetchURL(url, readyXPath, purpose);
+      const response = await iframeWorker.fetchURL(
+        url, readyXPath, purpose, undefined, emptyXPath);
 
       return {
         target: {
@@ -603,9 +605,13 @@ export async function makeAsyncDynamicRequest<T>(
   nocache: boolean,
   debug_context: string,
   cache_policy: CachePolicy<T> = {},
+  // Matches a loaded page that has nothing for readyXPath to find, so the
+  // fetch needn't sit out its full wait: see iframeWorker.waitForXPathToMatch.
+  emptyXPath: string = '',
 ): Promise<T> {
   console.log(`makeAsyncDynamicRequest(${url}, ${request_type}, ...) starting`);
-  const fetcher = makeDynamicFetchTask(url, readyXPath, debug_context);
+  const fetcher = makeDynamicFetchTask(
+    url, readyXPath, debug_context, emptyXPath);
 
   try {
     const result = await makeAsyncRequest(

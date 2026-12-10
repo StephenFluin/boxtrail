@@ -10,6 +10,12 @@ import * as statistics from './statistics';
 import * as urls from './url';
 import * as util from './util';
 import * as xpaths from './xpaths';
+
+const ORDERS_CONTAINER_XPATH =
+  '//div[contains(@class, "your-orders-content-container") '
+  + 'or @id="ordersContainer" '
+  + 'or @id="yourOrderInfoSection"]';
+
 export interface AttributedUrl{
   template: string;
   url: string;
@@ -67,6 +73,10 @@ async function get_page_of_headers(
   const url = aUrl.url;
   const urlTemplate = aUrl.template;
   const pageReadyXpath = '//*[contains(@class, "yohtmlc-order-id")]';
+  // The list container with no order cards in it: what a year (or a page past
+  // the end of the list) with no orders looks like once it has loaded.
+  const pageEmptyXpath =
+    `${ORDERS_CONTAINER_XPATH}[not(${xpaths.order_card_xpath})]`;
   const cachePolicy = listPageCachePolicy(year, start_order_number);
   const priority = start_order_number == 0 ? '00000' : '2';
 
@@ -86,6 +96,7 @@ async function get_page_of_headers(
       shouldCache: (pageData: OrderHeaderPageData) =>
         pageData.headers.length > 0,
     },
+    pageEmptyXpath,
   ) as Promise<OrderHeaderPageData>;
 
   try {
@@ -724,9 +735,7 @@ function reallyTranslateOrdersPage(
 
   try {
     ordersElem = extraction.findSingleNodeValue(
-      '//div[contains(@class, "your-orders-content-container") '
-      + 'or @id="ordersContainer" '
-      + 'or @id="yourOrderInfoSection"]',
+      ORDERS_CONTAINER_XPATH,
       doc.documentElement,
       'finding order list container for:' + period
     ) as HTMLElement;
@@ -745,7 +754,9 @@ function reallyTranslateOrdersPage(
   ).map( node => <HTMLElement>node );
 
   if (!order_elems.length) {
-    console.error(
+    // Routine: a year with no orders of this kind, or the page after the
+    // last page of a list.
+    console.debug(
       'no order elements in converted order list page for ' + period + ': ' +
       xhr.responseURL
     );

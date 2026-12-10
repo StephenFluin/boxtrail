@@ -678,18 +678,23 @@ function registerConnectionListener() {
 }
 
 function registerRightClickActions() {
-  try {
-    chrome.contextMenus.create({
-      id: 'save_order_debug_info',
-      title: 'Save order debug info (Boxtrail)',
-      contexts: ['link'],
-    });
-  } catch (ex) {
-    // Catch but otherwise do nothing other than log, because if the menu item
-    // has already been registered, we still want the rest of this function
-    // to run.
-    console.log(ex);
-  }
+  // The service worker restarts often, and the menu item outlives it:
+  // creating it again would fail with a duplicate id, so clear it first.
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create(
+      {
+        id: 'save_order_debug_info',
+        title: 'Save order debug info (Boxtrail)',
+        contexts: ['link'],
+      },
+      () => {
+        if (chrome.runtime.lastError) {
+          console.log(
+            'context menu not created:', chrome.runtime.lastError.message);
+        }
+      },
+    );
+  });
 
   chrome.contextMenus.onClicked.addListener((info, tab) => {
     console.log('context menu item: ' + info.menuItemId + ' clicked;');
