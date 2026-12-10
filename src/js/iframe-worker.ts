@@ -77,7 +77,6 @@ import * as pageType from './page_type';
 import * as ports from './ports';
 import * as throttle from './throttle';
 import * as transaction from './transaction';
-import * as util from './util';
 
 // How long fetchURL waits for its iframe worker to answer: the page has to
 // load, and then waitForXPathToMatch may wait for up to 10s. In a background
