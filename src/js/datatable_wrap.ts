@@ -1,7 +1,6 @@
 /* Copyright(c) 2024 Philip Mulcahy. */
 
-import $ from 'jquery';
-import 'datatables.net';
+import DataTable from 'datatables.net';
 import * as colspec from './colspec';
 import * as util from './util';
 
@@ -23,14 +22,10 @@ function formatTotal(n: number): string {
 }
 
 export function init(cols: Promise<colspec.ColSpec[]>) {
-  const tableElement = $('#azad_order_table') as unknown as { DataTable: (config: unknown) => IDataTableInstance };
-
-  datatable = tableElement.DataTable({
-    'bPaginate': true,
+  datatable = new DataTable('#azad_order_table', {
+    'paging': true,
     'pageLength': 25,
-    'lengthMenu': [
-      [10, 25, 50, 100, -1],
-      [10, 25, 50, 100, 'All'] ],
+    'lengthMenu': [10, 25, 50, 100, { label: 'All', value: -1 }],
     // Search and page size above the table, row count and paging below.
     'dom': '<"azad_dt_top"fl>t<"azad_dt_bottom"ip>',
     'language': {
@@ -86,7 +81,7 @@ export function init(cols: Promise<colspec.ColSpec[]>) {
         col_index += 1;
       }));
     }
-  });
+  }) as unknown as IDataTableInstance;
 }
 
 export function invalidate() {

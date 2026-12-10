@@ -1,3 +1,6 @@
+// @vitest-environment jsdom
+// (table.ts imports jQuery, which needs a document to load.)
+
 /* Copyright(c) 2026 Philip Mulcahy. */
 
 'use strict';
