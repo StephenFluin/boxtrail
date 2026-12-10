@@ -1,9 +1,7 @@
 /* Copyright(c) 2025 Philip Mulcahy. */
 
- 
 const fs = require('fs');
 
- 
 const path = require('path');
 
 function removeDir(dirPath) {

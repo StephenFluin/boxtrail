@@ -40,7 +40,6 @@ export function parseStringToDOM(html: string) {
         // We don't use jsdom all the time, because it in turn requires the
         // fs module which isn't available in browsers. (This was difficult
         // to debug!).
-         
         const jsdom = require('jsdom');  // eslint-disable-line @typescript-eslint/no-require-imports
         return new jsdom.JSDOM(html).window.document;
     }

@@ -1,6 +1,5 @@
 /* Copyright(c) 2018-2021 Philip Mulcahy. */
 
- 
 
 const webpack = require("webpack");
 const path = require("path");

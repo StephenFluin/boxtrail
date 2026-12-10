@@ -1,11 +1,8 @@
 /* Copyright(c) 2025 Philip Mulcahy. */
 /* Migrated from .sh to .sh by nebosite@ so it works on Windows - thank you! */
 
- 
 const subProcess = require('child_process');
- 
 const path = require('path');
- 
 const fs = require('fs');
 
 try {
