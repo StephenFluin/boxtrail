@@ -43,9 +43,9 @@ export function getCols(table_type: string): Promise<colspec.ColSpec[]> {
     }
   });
 
-  /* eslint-disable */
+   
   return Promise.all(waits).then( _ => results );
-  /* eslint-enable */
+   
 }
 
 const TAX_HELP = 'Caution: tax is often missing when not supplied by Amazon, cancelled, or pre-order.';

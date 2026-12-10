@@ -1,9 +1,9 @@
 /* Copyright(c) 2025 Philip Mulcahy. */
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+ 
 const fs = require('fs');
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+ 
 const path = require('path');
 
 function removeDir(dirPath) {
