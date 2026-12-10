@@ -9,17 +9,17 @@ import * as urls from '../../js/url';
 describe('business.isBusinessAccount', () => {
   beforeEach(() => {
     business.resetBusinessAccountCacheForTest();
-    jest.spyOn(urls, 'getSite').mockReturnValue('www.amazon.com');
+    vi.spyOn(urls, 'getSite').mockReturnValue('www.amazon.com');
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     business.resetBusinessAccountCacheForTest();
   });
 
   test('deduplicates concurrent calls into a single fetchURL probe', async () => {
     let resolveFetch!: (value: iframeWorker.FetchResponse) => void;
-    const fetchSpy = jest.spyOn(iframeWorker, 'fetchURL').mockImplementation(
+    const fetchSpy = vi.spyOn(iframeWorker, 'fetchURL').mockImplementation(
       () => new Promise<iframeWorker.FetchResponse>((resolve) => {
         resolveFetch = resolve;
       }),
@@ -43,7 +43,7 @@ describe('business.isBusinessAccount', () => {
   });
 
   test('clears cached promise after a transient failure so callers can retry', async () => {
-    const fetchSpy = jest
+    const fetchSpy = vi
       .spyOn(iframeWorker, 'fetchURL')
       .mockRejectedValueOnce(new Error('Timed out'))
       .mockResolvedValueOnce({

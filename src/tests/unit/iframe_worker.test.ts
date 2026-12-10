@@ -40,17 +40,17 @@ describe('iframe-worker fetchURL and sign-in fast-fail', () => {
     listeners = [];
     postedMessages = [];
 
-    jest.spyOn(ports, 'getBackgroundPort').mockResolvedValue({
+    vi.spyOn(ports, 'getBackgroundPort').mockResolvedValue({
       postMessage: (msg: unknown) => {
         postedMessages.push(msg);
       },
     } as unknown as chrome.runtime.Port);
 
-    jest.spyOn(ports, 'addMessageListener').mockImplementation((l) => {
+    vi.spyOn(ports, 'addMessageListener').mockImplementation((l) => {
       listeners.push(l);
     });
 
-    jest.spyOn(ports, 'removeMessageListener').mockImplementation((l) => {
+    vi.spyOn(ports, 'removeMessageListener').mockImplementation((l) => {
       const idx = listeners.indexOf(l);
       if (idx !== -1) {
         listeners.splice(idx, 1);
@@ -59,8 +59,8 @@ describe('iframe-worker fetchURL and sign-in fast-fail', () => {
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
-    jest.useRealTimers();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
 
     const restore = (name: string, orig: unknown) => {
       if (orig === undefined) {
@@ -108,7 +108,7 @@ describe('iframe-worker fetchURL and sign-in fast-fail', () => {
   });
 
   test('fetchURL times out, cleans up listener, and rejects with Timed out', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     setDom('https://www.amazon.com/your-orders/orders', false, '');
 
     const promise = iframeWorker.fetchURL(
@@ -121,7 +121,7 @@ describe('iframe-worker fetchURL and sign-in fast-fail', () => {
     await Promise.resolve();
     expect(listeners.length).toBe(1);
 
-    jest.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(1000);
 
     await expect(promise).rejects.toMatch(/^Timed out/);
     expect(listeners.length).toBe(0);
@@ -189,7 +189,7 @@ describe('iframe-worker fetchURL and sign-in fast-fail', () => {
       pageType.makeWorkerName(guid),
     );
 
-    const publishSpy = jest
+    const publishSpy = vi
       .spyOn(transaction, 'reallyScrapeAndPublish')
       .mockResolvedValue(true);
 
@@ -222,7 +222,7 @@ describe('iframe-worker fetchURL and sign-in fast-fail', () => {
       pageType.makeWorkerName(guid),
     );
 
-    jest
+    vi
       .spyOn(transaction, 'reallyScrapeAndPublish')
       .mockResolvedValue(false);
 

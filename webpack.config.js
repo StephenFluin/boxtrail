@@ -5,9 +5,7 @@
 const webpack = require("webpack");
 const path = require("path");
 const env = require("./utils/env");
-const { CleanWebpackPlugin } = require('clean-webpack-plugin');
 const CopyWebpackPlugin = require("copy-webpack-plugin");
-const imageFileExtensions = ["jpg", "jpeg", "png", "gif", "svg"];
 
 const chrome_extension_options = {
     target: 'web',
@@ -19,7 +17,8 @@ const chrome_extension_options = {
     },
     output: {
         path: path.join(__dirname, "build"),
-        filename: "[name].bundle.js"
+        filename: "[name].bundle.js",
+        clean: true
     },
     module: {
         rules: [
@@ -39,31 +38,6 @@ const chrome_extension_options = {
                         },
                     }
                 ],
-            },
-            {
-                test: /\.css$/,
-                use: ['style-loader','css-loader']
-            },
-            {
-                test: new RegExp('\\.(' + imageFileExtensions.join('|') + ')$'),
-                use: [
-                    {
-                        loader: 'file-loader',
-                        options: {
-                            name: '[name].[ext]'
-                        }
-                    }
-                ],
-                exclude: /node_modules/,
-            },
-            {
-                test: /\.html$/,
-                use: [
-                    {
-                        loader: 'html-loader'
-                    }
-                ],
-                exclude: /node_modules/,
             }
         ]
     },
@@ -77,8 +51,6 @@ const chrome_extension_options = {
         },
     },
     plugins: [
-        // clean the build folder
-        new CleanWebpackPlugin(),
         // expose and write the allowed env vars on the compiled bundle
         new webpack.EnvironmentPlugin({NODE_ENV: "development"}),
         new CopyWebpackPlugin({
@@ -117,23 +89,11 @@ const node_options = {
     },
     output: {
         path: path.join(__dirname, "build-node"),
-        filename: "[name].bundle.js"
+        filename: "[name].bundle.js",
+        clean: true
     },
     module: {
         rules: [
-            // TODO upgrade to https://webpack.js.org/guides/asset-modules/
-            {
-                test: new RegExp('\\.(' + imageFileExtensions.join('|') + ')$'),
-                use: [
-                    {
-                        loader: 'file-loader',
-                        options: {
-                            name: '[name].[ext]'
-                        }
-                    }
-                ],
-                exclude: /node_modules/,
-            },
             {
                 test: /\.tsx?$/,
                 exclude: /node_modules/,
@@ -143,15 +103,6 @@ const node_options = {
                         options: {compilerOptions: {outDir: "./build-node"}}
                     }
                 ],
-            },
-            {
-                test: /\.html$/,
-                use: [
-                    {
-                        loader: 'html-loader',
-                    }
-                ],
-                exclude: /node_modules/
             }
         ]
     },
@@ -160,14 +111,12 @@ const node_options = {
         extensions: ['.tsx', '.ts', '.js'],
     },
     plugins: [
-        // clean the build folder
-        new CleanWebpackPlugin(),
         // expose and write the allowed env vars on the compiled bundle
         new webpack.EnvironmentPlugin({NODE_ENV: "development"}),
         // Optional native add-ons that jsdom and ws probe for inside
         // try/catch. Ignoring them makes those probes see "not installed".
         new webpack.IgnorePlugin({
-            resourceRegExp: /^(canvas|bufferutil|utf-8-validate)$/,
+            resourceRegExp: /^(canvas|@napi-rs\/canvas|bufferutil|utf-8-validate)$/,
         }),
     ]
 };

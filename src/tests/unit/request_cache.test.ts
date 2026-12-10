@@ -29,12 +29,12 @@ function makeScheduler(cache: cachestuff.Cache): requestScheduler.IRequestSchedu
 
 describe('cachestuff maxAgeMillis', () => {
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   test('returns fresh entry and rejects expired entry', async () => {
     let now = 1_000_000;
-    jest.spyOn(Date.prototype, 'getTime').mockImplementation(() => now);
+    vi.spyOn(Date.prototype, 'getTime').mockImplementation(() => now);
 
     const cache = cachestuff.createLocalCache('TEST_MAX_AGE');
     cache.clear();
@@ -54,8 +54,8 @@ describe('cachestuff maxAgeMillis', () => {
 
 describe('request.makeAsyncRequest CachePolicy and nocache', () => {
   test('nocache skips both reading and writing the cache', async () => {
-    const getSpy = jest.fn().mockResolvedValue('STALE_CACHED');
-    const setSpy = jest.fn().mockResolvedValue(undefined);
+    const getSpy = vi.fn().mockResolvedValue('STALE_CACHED');
+    const setSpy = vi.fn().mockResolvedValue(undefined);
     const fakeCache: cachestuff.Cache = {
       get: getSpy,
       set: setSpy,
@@ -86,8 +86,8 @@ describe('request.makeAsyncRequest CachePolicy and nocache', () => {
   });
 
   test('shouldCache prevents caching unwanted values and maxAgeMillis is forwarded', async () => {
-    const getSpy = jest.fn().mockRejectedValue(new Error('miss'));
-    const setSpy = jest.fn().mockResolvedValue(undefined);
+    const getSpy = vi.fn().mockRejectedValue(new Error('miss'));
+    const setSpy = vi.fn().mockResolvedValue(undefined);
     const fakeCache: cachestuff.Cache = {
       get: getSpy,
       set: setSpy,
@@ -125,15 +125,15 @@ describe('request.makeAsyncRequest CachePolicy and nocache', () => {
 describe('request.makeAsyncRequest in-flight sharing', () => {
   function fakeCache(): cachestuff.Cache {
     return {
-      get: jest.fn().mockResolvedValue(undefined),
-      set: jest.fn().mockResolvedValue(undefined),
+      get: vi.fn().mockResolvedValue(undefined),
+      set: vi.fn().mockResolvedValue(undefined),
       clear: async () => {},
       hitCount: () => 0,
     };
   }
 
   test('identical concurrent requests fetch once', async () => {
-    const execute = jest.fn(async () => ({
+    const execute = vi.fn(async () => ({
       target: { responseText: 'PAGE', responseURL: 'https://www.amazon.com/p' },
     }));
     const scheduler = makeScheduler(fakeCache());
@@ -154,7 +154,7 @@ describe('request.makeAsyncRequest in-flight sharing', () => {
   });
 
   test('requests in different scrapes are not shared', async () => {
-    const execute = jest.fn(async () => ({
+    const execute = vi.fn(async () => ({
       target: { responseText: 'PAGE', responseURL: 'https://www.amazon.com/q' },
     }));
     const make = (scheduler: requestScheduler.IRequestScheduler) =>
@@ -230,12 +230,12 @@ describe('request.orderCachePolicy', () => {
 describe('request_log', () => {
   test('counts requests by kind and outcome', async () => {
     requestLog.reset();
-    const execute = jest.fn(async () => ({
+    const execute = vi.fn(async () => ({
       target: { responseText: 'D', responseURL: 'https://www.amazon.com/d' },
     }));
     const scheduler = makeScheduler({
-      get: jest.fn().mockResolvedValue(undefined),
-      set: jest.fn().mockResolvedValue(undefined),
+      get: vi.fn().mockResolvedValue(undefined),
+      set: vi.fn().mockResolvedValue(undefined),
       clear: async () => {},
       hitCount: () => 0,
     });

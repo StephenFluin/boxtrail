@@ -125,7 +125,7 @@ describe('cache operations', () => {
       expect(capturedListener).not.toBeNull();
 
       // Unrecognized action must return false so the message channel is not held open.
-      const unknownCb = jest.fn();
+      const unknownCb = vi.fn();
       expect(
         capturedListener!({ action: 'open_tab' }, {}, unknownCb)
       ).toBe(false);

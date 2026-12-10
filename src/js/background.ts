@@ -6,7 +6,6 @@ import * as cachestuff from './cachestuff';
 import * as msg from './message_types';
 import { ClearedScrapeResult, ScrapeManager, ScrapeSnapshot } from './scrape';
 import * as tabPorts from './tab_ports';
-import { v4 as uuidv4 } from 'uuid';
 
 export interface FetchUrlMessage {
   action: 'fetch_url';
@@ -77,7 +76,7 @@ const content_ports: Record<string, chrome.runtime.Port> = {};
 let control_port: msg.ControlPort | null = null;
 
 const iframeWorkerTaskSpecs = new Map<string, IframeTaskMessage>();
-const scrapes = new ScrapeManager(uuidv4);
+const scrapes = new ScrapeManager(() => crypto.randomUUID());
 const SCRAPE_WATCHDOG_INTERVAL_MS = 10_000;
 let scrapeWatchdogTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -436,7 +435,7 @@ function handleMessageFromContentScript(
 async function handleStartScrape(msg: ScrapeMessage): Promise<void> {
   const table_type = msg.table_type || 'items';
   const isTransactions = table_type == 'transactions';
-  const guid = isTransactions ? uuidv4() : undefined;
+  const guid = isTransactions ? crypto.randomUUID() : undefined;
   const label = describeScrape(msg);
   const started = scrapes.tryStart(
     label,

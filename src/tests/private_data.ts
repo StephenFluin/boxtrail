@@ -11,10 +11,10 @@ export const PRIVATE_DATA_DIR = './src/tests/azad_test_data';
 
 export const hasPrivateData: boolean = fs.existsSync(PRIVATE_DATA_DIR);
 
-// Looks up Jest's test() only when called, so this module can also be
-// imported by the plain Node order-scraping tests, which have no Jest.
+// Looks up the global test() only when called, so this module can also be
+// imported by the plain Node order-scraping tests, which have no test runner.
 export function testWithData(
-  name: string, fn: jest.ProvidesCallback, timeout?: number,
+  name: string, fn: () => void | Promise<void>, timeout?: number,
 ): void {
   (hasPrivateData ? test : test.skip)(name, fn, timeout);
 }

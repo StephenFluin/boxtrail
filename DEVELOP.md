@@ -17,7 +17,7 @@ npm install
 | `npm run build` | Clean build of the extension into `build/`, with type checking |
 | `npm run lint` | Type checks everything, including tests |
 | `npm run eslint` | Lints JavaScript and TypeScript |
-| `npm test` | Order-scraping tests, then the Jest suite |
+| `npm test` | Order-scraping tests, then the Vitest unit suite |
 | `npm run package` | Builds and zips the extension as `boxtrail.zip` for the Chrome Web Store |
 
 `npm run winpackage` does the packaging step on Windows.
@@ -32,7 +32,7 @@ npm install
 
 ## Tests
 
-Jest tests live in `src/tests/jest`. Some tests read real Amazon pages that
+Vitest unit tests live in `src/tests/unit`. Some tests read real Amazon pages that
 users contributed to the original project. That data contains people's
 orders, so it isn't public: those tests look for it in
 `src/tests/azad_test_data` and skip when it isn't there.

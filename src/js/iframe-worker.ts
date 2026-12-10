@@ -77,7 +77,6 @@ import * as pageType from './page_type';
 import * as ports from './ports';
 import * as transaction from './transaction';
 import * as util from './util';
-import { v4 as uuidv4 } from 'uuid';
 
 // How long fetchURL waits for its iframe worker to answer: the page has to
 // load, and then waitForXPathToMatch may poll for up to 10s.
@@ -301,7 +300,7 @@ export function fetchURL(
   purpose: string,
   timeoutMillis: number = FETCH_URL_TIMEOUT_MILLIS,
 ): Promise<FetchResponse> {
-  const guid: string = uuidv4();
+  const guid: string = crypto.randomUUID();
 
   const requestMsg = {
     action: 'fetch_url',

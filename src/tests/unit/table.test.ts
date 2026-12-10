@@ -2,7 +2,7 @@
 
 'use strict';
 
-jest.mock('../../js/datatable_wrap', () => ({}));
+vi.mock('../../js/datatable_wrap', () => ({}));
 
 import { normalizeCellValue } from '../../js/table';
 
