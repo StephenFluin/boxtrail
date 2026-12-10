@@ -566,6 +566,31 @@ button.azad_months_button:disabled {
   grid-column: 2;
 }
 
+/* Full history export: tucked inside Options, since it's rarely needed. */
+
+.azad_full_pull {
+  margin-top: var(--azad-space-3);
+  padding-top: var(--azad-space-3);
+  border-top: 1px solid var(--azad-border);
+}
+
+.azad_full_pull summary {
+  font-weight: 500;
+}
+
+.azad_full_pull summary:hover {
+  color: var(--azad-primary);
+}
+
+.azad_options[open] .azad_full_pull:not([open]) summary::after {
+  margin-top: -3px;
+  transform: rotate(45deg);
+}
+
+.azad_full_pull .azad_hint {
+  margin: var(--azad-space-2) 0 var(--azad-space-3);
+}
+
 /* Footer */
 
 .azad_footer {

@@ -41,14 +41,16 @@ export async function reallyScrapeAndPublish(
   endDate: Date,
   client: string,
   scrapeId?: string,
+  // For a full history export: wait this long before each further page.
+  pageGapMillis: () => number = () => 0,
 ): Promise<boolean> {
   const port = await getPort();
 
   const transactions = await strategy.firstMatchingStrategyAsync(
     'transaction.reallyScrapeAndPublish',
     [
-      () => extractAllTransactionsWithNextButton(port),
-      () => extractAllTransactionsWithScrolling(port),
+      () => extractAllTransactionsWithNextButton(port, pageGapMillis),
+      () => extractAllTransactionsWithScrolling(port, pageGapMillis),
     ],
     [],
   );
@@ -185,8 +187,15 @@ function mergeTransactions(
   return ts;
 }
 
+function pause(millis: number): Promise<void> {
+  return millis > 0
+    ? new Promise(r => setTimeout(r, millis))
+    : Promise.resolve();
+}
+
 async function extractAllTransactionsWithNextButton(
-  port: chrome.runtime.Port | null
+  port: chrome.runtime.Port | null,
+  pageGapMillis: () => number,
 ): Promise<Transaction[]> {
 
   if (!findUsableNextButton()) {
@@ -239,6 +248,7 @@ async function extractAllTransactionsWithNextButton(
       !overlappedWithCache;
 
     if (shouldContinue) {
+      await pause(pageGapMillis());
       console.log('clicking next page button');
       nextButton?.click();
     } else {
@@ -279,7 +289,8 @@ async function extractAllTransactionsWithNextButton(
 }
 
 async function extractAllTransactionsWithScrolling(
-  port: chrome.runtime.Port | null
+  port: chrome.runtime.Port | null,
+  pageGapMillis: () => number,
 ): Promise<Transaction[]> {
   // What behaviour are we exploiting?
   // ---------------------------------
@@ -402,6 +413,10 @@ async function extractAllTransactionsWithScrolling(
     if (port) {
       port.postMessage({ action: 'keepalive' });
       helpers.updateStatistics();
+    }
+
+    if (counts.length > 0) {
+      await pause(pageGapMillis());
     }
 
     helpers.commandScroll();

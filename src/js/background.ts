@@ -4,7 +4,12 @@
 
 import * as cachestuff from './cachestuff';
 import * as msg from './message_types';
-import { ClearedScrapeResult, ScrapeManager, ScrapeSnapshot } from './scrape';
+import {
+  ClearedScrapeResult,
+  FULL_PULL_STALE_TIMEOUT_MS,
+  ScrapeManager,
+  ScrapeSnapshot,
+} from './scrape';
 import * as tabPorts from './tab_ports';
 
 export interface FetchUrlMessage {
@@ -35,6 +40,15 @@ export interface ScrapeMessage {
   start_date?: string;
   end_date?: string;
   scrape_id?: string;
+  // Slow export of the whole order history: see throttle.ts.
+  full_pull?: boolean;
+}
+
+// Sent by the content script when it gives up on a scrape itself.
+export interface ScrapeFailedMessage {
+  action: 'scrape_failed';
+  scrape_id?: string;
+  reason?: string;
 }
 
 export interface ScrapeCompleteMessage {
@@ -67,6 +81,7 @@ export type BackgroundMessage =
   | RelayToParentMessage
   | ScrapeMessage
   | ScrapeCompleteMessage
+  | ScrapeFailedMessage
   | StatisticsUpdateMessage
   | FallbackPayloadMessage;
 
@@ -171,6 +186,10 @@ function publishScrapeState(
 }
 
 function describeScrape(scrapeMsg: ScrapeMessage): string {
+  if (scrapeMsg.full_pull) {
+    return 'Full history';
+  }
+
   if (scrapeMsg.years && scrapeMsg.years.length > 0) {
     return scrapeMsg.years.join(', ');
   }
@@ -353,6 +372,19 @@ function handleScrapeComplete(msg: ScrapeCompleteMessage): void {
   }
 }
 
+function handleScrapeFailed(msg: ScrapeFailedMessage): void {
+  if (!msg.scrape_id) {
+    return;
+  }
+
+  const ownerPortKey = scrapes.getActive(msg.scrape_id)?.portKey() ?? null;
+  const failed = scrapes.fail(msg.scrape_id, msg.reason ?? 'unknown reason');
+  if (failed) {
+    stopScrapeWatchdog();
+    publishScrapeState(failed, ownerPortKey);
+  }
+}
+
 function handleTransactions(
   msg: FallbackPayloadMessage,
   port: chrome.runtime.Port,
@@ -408,6 +440,9 @@ function handleMessageFromContentScript(
       case 'scrape_complete':
         handleScrapeComplete(msg);
         break;
+      case 'scrape_failed':
+        handleScrapeFailed(msg);
+        break;
       case 'transactions':
         handleTransactions(msg, port);
         break;
@@ -442,6 +477,9 @@ async function handleStartScrape(msg: ScrapeMessage): Promise<void> {
     isTransactions ? 'transactions' : 'orders',
     guid,
     table_type,
+    msg.full_pull
+      ? { fullPull: true, staleTimeoutMs: FULL_PULL_STALE_TIMEOUT_MS }
+      : {},
   );
 
   if (!started.ok) {

@@ -24,12 +24,15 @@ import * as request_scheduler from './request_scheduler';
 import { ScrapeSnapshot, ScrapeState } from './scrape';
 import * as signin from './signin';
 import * as stats from './statistics';
+import * as throttle from './throttle';
 import * as transaction from './transaction';
 import * as urls from './url';
 
 let scheduler: request_scheduler.IRequestScheduler | null = null;
 let stats_timeout: NodeJS.Timeout | null = null;
 let activeScrapeId: string | null = null;
+// Whether the active scrape is a slow export of the whole order history.
+let activeScrapeIsFullPull = false;
 const SITE: string = urls.getSite();
 let _stats = new stats.Statistics();
 
@@ -48,14 +51,18 @@ function handleScrapeState(scrape: ScrapeSnapshot): void {
   switch (scrape.state) {
     case ScrapeState.STARTING:
       activeScrapeId = scrape.id;
+      activeScrapeIsFullPull = !!scrape.fullPull;
       report_shell.setPeriod(scrape.label);
-      azad_table.prepareForScrape(statusText, scrape.kind === 'orders');
+      azad_table.prepareForScrape(
+        statusText, scrape.kind === 'orders', activeScrapeIsFullPull);
       break;
     case ScrapeState.RUNNING:
       if (activeScrapeId !== scrape.id) {
         activeScrapeId = scrape.id;
+        activeScrapeIsFullPull = !!scrape.fullPull;
         report_shell.setPeriod(scrape.label);
-        azad_table.prepareForScrape(statusText, scrape.kind === 'orders');
+        azad_table.prepareForScrape(
+          statusText, scrape.kind === 'orders', activeScrapeIsFullPull);
       } else {
         banner.updateBannerStatus(statusText);
       }
@@ -63,21 +70,27 @@ function handleScrapeState(scrape: ScrapeSnapshot): void {
     case ScrapeState.COMPLETED:
       if (activeScrapeId === scrape.id) {
         activeScrapeId = null;
+        activeScrapeIsFullPull = false;
         stopStatsTimeout();
+        throttle.endScrape();
       }
       break;
     case ScrapeState.ABORTED:
       if (activeScrapeId === scrape.id) {
         activeScrapeId = null;
+        activeScrapeIsFullPull = false;
         stopStatsTimeout();
+        throttle.endScrape();
         banner.finishBanner(`${scrape.label}: cancelled`);
       }
       break;
     case ScrapeState.FAILED:
       if (activeScrapeId === scrape.id) {
         activeScrapeId = null;
+        activeScrapeIsFullPull = false;
         stopStatsTimeout();
         scheduler?.abort();
+        throttle.endScrape();
         banner.finishBanner(
           scrape.error
             ? `${scrape.label}: failed (${scrape.error})`
@@ -145,6 +158,40 @@ async function reportScrapeComplete(scrapeId: string | undefined): Promise<void>
   }
 }
 
+// A full history export has had page after page fail: Amazon is refusing us
+// (signed out, rate limited, or down). Stop, rather than keep asking.
+async function giveUpOnFullPull(
+  scrapeId: string | undefined,
+  failures: number,
+): Promise<void> {
+  if (!isCurrentScrape(scrapeId)) {
+    return;
+  }
+
+  const reason = `stopped after ${failures} Amazon pages in a row failed ` +
+    'to load; what was fetched is saved, so check you are signed in, wait ' +
+    'a while, and start the export again to carry on';
+
+  console.warn('full history export:', reason);
+  activeScrapeId = null;
+  activeScrapeIsFullPull = false;
+  stopStatsTimeout();
+  scheduler?.abort();
+  throttle.endScrape();
+  banner.finishBanner(`Full history: ${reason}`);
+
+  try {
+    const bgPort = await ports.getBackgroundPort();
+    bgPort?.postMessage({
+      action: 'scrape_failed',
+      scrape_id: scrapeId,
+      reason,
+    });
+  } catch (ex) {
+    console.warn('failed to report scrape_failed', ex);
+  }
+}
+
 async function fetchAndShowOrders(
   purpose: string,
   fetchOrders: (
@@ -152,6 +199,7 @@ async function fetchAndShowOrders(
   ) => Promise<azad_order.IOrder[]>,
   tableType: string,
   scrapeId?: string,
+  fullPull = false,
 ): Promise<HTMLTableElement | undefined> {
   try {
     if (scrapeId && activeScrapeId !== scrapeId) {
@@ -159,12 +207,17 @@ async function fetchAndShowOrders(
     }
 
     resetScheduler(purpose);
+    throttle.beginScrape(
+      fullPull,
+      failures => void giveUpOnFullPull(scrapeId, failures),
+    );
     const orderPromises = fetchOrders(getScheduler());
 
     return await azad_table.display(
       orderPromises,
       tableType,
       () => isCurrentScrape(scrapeId),
+      fullPull,
     );
   } finally {
     await reportScrapeComplete(scrapeId);
@@ -175,12 +228,14 @@ function fetchAndShowOrdersByYears(
   years: number[],
   tableType: string,
   scrapeId?: string,
+  fullPull = false,
 ): Promise<HTMLTableElement | undefined> {
   return fetchAndShowOrders(
-    years.join(', '),
+    fullPull ? 'full history' : years.join(', '),
     (sched) => azad_order.getOrdersByYear(years, sched, () => true),
     tableType,
     scrapeId,
+    fullPull,
   );
 }
 
@@ -258,7 +313,8 @@ function handleMessageFromBackgroundToRootContentPage(msg: Record<string, unknow
         const tableType = (msg.table_type as string) || 'orders';
         const scrapeId = msg.scrape_id as string | undefined;
         if (years) {
-          void fetchAndShowOrdersByYears(years, tableType, scrapeId);
+          void fetchAndShowOrdersByYears(
+            years, tableType, scrapeId, msg.full_pull === true);
         } else {
           void reportScrapeComplete(scrapeId);
         }
@@ -291,12 +347,14 @@ function handleMessageFromBackgroundToRootContentPage(msg: Record<string, unknow
       {
         console.log('got transactions', msg.transactions);
         const scrapeId = msg.scrape_id as string | undefined;
+        const autoExport = activeScrapeIsFullPull && isCurrentScrape(scrapeId);
         void (async () => {
           try {
             await azad_table.display(
               Promise.resolve(msg.transactions as transaction.Transaction[]),
               'transactions',
               () => isCurrentScrape(scrapeId),
+              autoExport,
             );
           } finally {
             await reportScrapeComplete(scrapeId);
@@ -321,10 +379,12 @@ function handleMessageFromBackgroundToRootContentPage(msg: Record<string, unknow
       break;
     case 'abort':
       activeScrapeId = null;
+      activeScrapeIsFullPull = false;
       stopStatsTimeout();
       if (scheduler) {
         scheduler.abort();
       }
+      throttle.endScrape();
       _stats = new stats.Statistics();
       break;
     default:

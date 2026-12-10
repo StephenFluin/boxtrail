@@ -75,6 +75,7 @@ import * as extraction from './extraction';
 import * as modal from './modal';
 import * as pageType from './page_type';
 import * as ports from './ports';
+import * as throttle from './throttle';
 import * as transaction from './transaction';
 import * as util from './util';
 
@@ -87,7 +88,7 @@ const IFRAME_CONTAINER_CLASS = 'azad-iframe-worker-container';
 const IFRAME_BOX_ID = 'azad-iframe-box';
 
 export type IframeInstructionMessage =
-  | { action: 'scrape_transactions'; client?: string; start_date?: string; end_date?: string; years?: string[]; scrape_id?: string }
+  | { action: 'scrape_transactions'; client?: string; start_date?: string; end_date?: string; years?: string[]; scrape_id?: string; full_pull?: boolean }
   | { action: 'fetch_url'; url: string; xpath: string; guid: string };
 
 export type FetchUrlResponseWithGuid = {
@@ -386,6 +387,9 @@ export async function handleInstructionsResponse(msg: unknown): Promise<void> {
     case 'scrape_transactions':
       {
         const scrapeId = typedMsg.scrape_id;
+        const pageGapMillis = typedMsg.full_pull
+          ? throttle.fullPullGapMillis
+          : () => 0;
         let published = false;
         try {
           if (pageType.isSignInPage(document.URL)) {
@@ -405,6 +409,7 @@ export async function handleInstructionsResponse(msg: unknown): Promise<void> {
               endDate,
               typedMsg.client ?? '',
               scrapeId,
+              pageGapMillis,
             );
           } else if (Object.prototype.hasOwnProperty.call(typedMsg, 'years')) {
             const years = (typedMsg.years as string[]).map(ys => +ys).sort();
@@ -419,6 +424,7 @@ export async function handleInstructionsResponse(msg: unknown): Promise<void> {
               endDate,
               typedMsg.client ?? '',
               scrapeId,
+              pageGapMillis,
             );
           }
         } finally {

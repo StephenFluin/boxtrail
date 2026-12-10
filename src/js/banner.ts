@@ -3,7 +3,20 @@
 import * as modal from './modal';
 import * as request_log from './request_log';
 
-export function addBanner(statusText?: string): void {
+const HINT =
+  'Boxtrail is opening your Amazon order pages in the background to ' +
+  'collect the details. This page is paused until your table is ready; ' +
+  'keep the tab open.';
+
+const FULL_PULL_HINT =
+  'Boxtrail is working through your whole Amazon order history, loading ' +
+  'about one page every 10 seconds so Amazon sees no more traffic than a ' +
+  'person browsing. This can take hours. Keep this tab open, ideally in ' +
+  'its own window, and your computer awake. The CSV downloads by itself ' +
+  'when it finishes. If you stop, the pages fetched so far are kept, so ' +
+  'starting again carries on from there.';
+
+export function addBanner(statusText?: string, fullPull = false): void {
   removeBanner();
   const parent = modal.statusSlot();
   console.log('Adding progress banner');
@@ -11,16 +24,18 @@ export function addBanner(statusText?: string): void {
   a.setAttribute('class', 'azad_banner');
   a.setAttribute('role', 'status');
   a.innerHTML = `
-<h2>Building your order report</h2>
-<p class="azad_banner_hint">
-  Boxtrail is opening your Amazon order pages in the background to collect
-  the details. This page is paused until your table is ready; keep the tab
-  open.
-</p>
+<h2></h2>
+<p class="azad_banner_hint"></p>
 <p class="azad_banner_status"></p>
 <div class="azad_banner_progress"></div>
 <div class="azad_banner_breakdown"></div>
   `;
+
+  a.querySelector('h2')!.textContent = fullPull
+    ? 'Exporting your full order history'
+    : 'Building your order report';
+  a.querySelector('.azad_banner_hint')!.textContent =
+    fullPull ? FULL_PULL_HINT : HINT;
 
   parent.insertBefore(a, parent.firstChild);
   if (statusText) {

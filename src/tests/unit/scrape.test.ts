@@ -189,6 +189,24 @@ describe('ScrapeManager', () => {
     expect(manager.active()).toBeNull();
   });
 
+  test('a full pull is given longer before it counts as stale', () => {
+    let now = 1_000;
+    const manager = new ScrapeManager(undefined, () => now, 90_000);
+
+    const started = manager.tryStart(
+      'Full history', 'orders', undefined, 'items',
+      { fullPull: true, staleTimeoutMs: 900_000 },
+    );
+    expect(started.ok).toBe(true);
+    expect(manager.active()?.snapshot().fullPull).toBe(true);
+
+    now += 600_000;
+    expect(manager.expireIfStale()).toBeNull();
+
+    now += 300_000;
+    expect(manager.expireIfStale()?.snapshot.state).toBe(ScrapeState.FAILED);
+  });
+
   test('tryStart lazily expires a stale scrape and starts the new one', () => {
     let now = 1_000;
     const manager = new ScrapeManager(undefined, () => now, 10_000);

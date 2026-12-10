@@ -287,10 +287,11 @@ async function addTable(
 export function prepareForScrape(
   statusText: string,
   showProgressBar: boolean,
+  fullPull = false,
 ): void {
   // Leave the Amazon page in place: the modal greys it out until the table
   // replaces it.
-  banner.addBanner(statusText);
+  banner.addBanner(statusText, fullPull);
   if (showProgressBar) {
     addProgressBar();
   } else {
@@ -302,6 +303,7 @@ async function reallyDisplay(
   entities: azad_entity.IEntity[],
   tableType: string,
   shouldRender: () => boolean = () => true,
+  autoExport = false,
 ): Promise<HTMLTableElement | undefined> {
   if (!shouldRender()) {
     console.log(`amazon_order_history_table.reallyDisplay skipping stale render for ${tableType}`);
@@ -365,6 +367,17 @@ async function reallyDisplay(
     datatable_wrap.destroy();
     addCsvButton(tableType);
     datatable_wrap.init(cols);
+
+    if (autoExport) {
+      // Nobody may be watching after hours of fetching: save the result now.
+      downloadCsv(tableType).then(
+        () => notice.showNotificationBar(
+          'Full history export finished. The CSV is in your downloads.',
+          document,
+        ),
+        ex => console.warn('automatic CSV download failed', ex),
+      );
+    }
   });
 
   console.log('reallyDisplay returning');
@@ -380,23 +393,25 @@ function addProgressBar(): void {
 
 // The CSV holds every row the table would show with its current filter and
 // sort, not just the visible page.
+async function downloadCsv(tableType: string): Promise<void> {
+  const table = datatable_wrap.exportTable() ??
+    document.getElementById('azad_order_table') as HTMLTableElement | null;
+
+  if (!table) {
+    return;
+  }
+
+  const show_totals: boolean = await settings.getBoolean(
+    'show_totals_in_csv'
+  );
+
+  await csv.download(table, show_totals, report_shell.fileStem(tableType));
+}
+
 function addCsvButton(tableType: string): void {
   util.addButton(
     'Download CSV',
-    async function() {
-      const table = datatable_wrap.exportTable() ??
-        document.getElementById('azad_order_table') as HTMLTableElement | null;
-
-      if (!table) {
-        return;
-      }
-
-      const show_totals: boolean = await settings.getBoolean(
-        'show_totals_in_csv'
-      );
-
-      csv.download(table, show_totals, report_shell.fileStem(tableType));
-    },
+    () => downloadCsv(tableType),
     'azad_table_button'
   );
 }
@@ -405,6 +420,8 @@ export async function display(
   entities_promise: Promise<azad_entity.IEntity[]>,
   tableType: string,
   shouldRender: () => boolean = () => true,
+  // Download the CSV as soon as the table is ready (full history export).
+  autoExport = false,
 ): Promise<HTMLTableElement | undefined> {
   const entities = await entities_promise;
 
@@ -414,7 +431,7 @@ export async function display(
   }
 
   console.log(`amazon_order_history_table.display starting for ${tableType}`);
-  return reallyDisplay(entities, tableType, shouldRender);
+  return reallyDisplay(entities, tableType, shouldRender, autoExport);
 }
 
 export function dumpOrderDiagnostics(

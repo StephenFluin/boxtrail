@@ -313,8 +313,22 @@ class AzadRequest<T> {
     } else {
       try {
         await throttle.waitForTurn();
+        if (!this._scheduler.isLive()) {
+          // The scrape was stopped while we waited for a turn.
+          setTimeout(() => this.G_Failed('scrape stopped'));
+          return;
+        }
         this.change_state(base.State.SENT);
-        const evt = await this._fetcher.execute();
+        let evt: AzadResponseEvent;
+        try {
+          evt = await this._fetcher.execute();
+          throttle.noteResult(true);
+        } catch (ex) {
+          if (this._scheduler.isLive()) {
+            throttle.noteResult(false);
+          }
+          throw ex;
+        }
         // Deliberately schedule E_Response asynchronously rather than awaiting
         // H_Convert here: returning now lets RequestScheduler._execute() release
         // this concurrency slot before H_Convert (e.g. order_details) schedules

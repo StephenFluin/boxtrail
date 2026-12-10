@@ -51,6 +51,14 @@ const TABLE_TYPE_HINTS: Record<string, {summary: string, example: string}> = {
 
 let scraping = false;
 
+// Years Amazon has orders for, as last shown in the period buttons.
+let knownYears: number[] = [];
+
+function updateFullPullButton(): void {
+  $('#azad_full_pull_start').prop(
+    'disabled', scraping || knownYears.length == 0);
+}
+
 $(document).ready(function() {
   $('body').on(
     'click',
@@ -97,6 +105,7 @@ function setScraping(isScraping: boolean): void {
   }
   $('#azad_stop').toggleClass('hidden', !isScraping);
   $('#azad_clear_cache, #azad_force_logout').prop('disabled', isScraping);
+  updateFullPullButton();
   $('.azad_year_button, .azad_months_button').prop('disabled', isScraping);
 }
 
@@ -222,6 +231,8 @@ function startPeriodsLoop(): void {
       const months = newPeriods.filter(p => (p <= 12));
       const years = newPeriods.filter(p => (p >= 2000));
       oldPeriods = newPeriods;
+      knownYears = years;
+      updateFullPullButton();
       showPeriodButtons(months, years);
     }
   }
@@ -250,6 +261,8 @@ function registerActionButtons() {
       postToBackground('force_logout');
       setStatus('idle', 'Signing out of Amazon', 'Check your Amazon tab.');
     });
+
+    $('#azad_full_pull_start').on('click', () => void handleFullPullClick());
 
     $('#azad_stop').on('click', () => {
       console.log('stop clicked');
@@ -353,6 +366,32 @@ async function handleYearClick(evt: JQuery.TriggeredEvent<HTMLElement, undefined
         action: 'scrape_years',
         years: years,
         table_type: tableType,
+        client: 'Boxtrail UI',
+      });
+    } catch (ex) {
+      console.log(ex);
+    }
+  } else {
+    console.warn('background_port not set');
+  }
+}
+
+// The slow export of every year: see throttle.ts for how it's paced.
+async function handleFullPullClick() {
+  if (scraping || knownYears.length == 0) {
+    return;
+  }
+  const years = [...knownYears].sort((a, b) => a - b);
+  activateScrapingUI('Full history', 'starting');
+  const tableType = await settings.getString('azad_table_type');
+  if (background_port) {
+    console.log('sending full history scrape_years', years, 'message');
+    try {
+      background_port.postMessage({
+        action: 'scrape_years',
+        years: years,
+        table_type: tableType,
+        full_pull: true,
         client: 'Boxtrail UI',
       });
     } catch (ex) {

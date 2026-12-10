@@ -41,6 +41,28 @@ sort order, for a spreadsheet.
   Amazon starts showing errors or asking you to sign in partway through a
   report.
 
+### Full history export
+
+For the rare time you want everything, open **Options** in the popup, then
+**Full history export**, and click **Start full export**. It builds the
+report you've chosen for every year you've ordered in, and downloads the CSV
+by itself when it finishes.
+
+It is slow on purpose. A full history is thousands of page loads, so to keep
+your account well clear of Amazon's rate limits it:
+
+- loads about one page every 10 seconds (8 to 12, at random), whatever the
+  **Slow down page loads** option says;
+- rests for a minute or two every 40 to 60 pages;
+- waits longer after each page that fails, up to 5 minutes;
+- stops if 10 pages in a row fail, which means Amazon is refusing requests
+  or has signed you out.
+
+Expect around 100 to 150 orders an hour. Keep the Amazon tab open, ideally in
+its own window (Chrome slows background tabs), and your computer awake. If
+you stop it, or it stops itself, nothing is lost: pages already fetched are
+cached, so starting again carries on from there.
+
 ## Install
 
 Boxtrail isn't in the Chrome Web Store yet. To install it from source:

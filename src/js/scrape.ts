@@ -4,6 +4,11 @@
 
 export const DEFAULT_STALE_TIMEOUT_MS = 90_000;
 
+// A full history export pauses on purpose between page loads (see
+// throttle.ts): up to a couple of minutes for a rest, and up to five after
+// failures. Allow for that, with headroom, before calling it dead.
+export const FULL_PULL_STALE_TIMEOUT_MS = 15 * 60_000;
+
 export enum ScrapeState {
   STARTING = 'STARTING',
   RUNNING = 'RUNNING',
@@ -45,6 +50,14 @@ export interface ScrapeSnapshot {
   startedAt: number;
   lastHeartbeatAt: number;
   error?: string;
+  // A slow export of the whole order history, rather than an ordinary report.
+  fullPull?: boolean;
+}
+
+export interface ScrapeOptions {
+  fullPull?: boolean;
+  // How long this scrape may go without progress before it's given up on.
+  staleTimeoutMs?: number;
 }
 
 export function isTerminalState(state: ScrapeState): boolean {
@@ -61,6 +74,8 @@ export class Scrape {
   readonly kind: ScrapeKind;
   readonly tableType: string;
   readonly startedAt: number;
+  readonly fullPull: boolean;
+  readonly staleTimeoutMs: number | undefined;
 
   private _state: ScrapeState = ScrapeState.STARTING;
   private _portKey: string | null = null;
@@ -77,7 +92,10 @@ export class Scrape {
     clock: () => number = () => Date.now(),
     iframeGuid?: string,
     tableType?: string,
+    options: ScrapeOptions = {},
   ) {
+    this.fullPull = options.fullPull ?? false;
+    this.staleTimeoutMs = options.staleTimeoutMs;
     this.id = id;
     this.label = label;
     this.kind = kind;
@@ -249,6 +267,7 @@ export class Scrape {
       startedAt: this.startedAt,
       lastHeartbeatAt: this._lastHeartbeatAt,
       ...(this._error !== undefined ? { error: this._error } : {}),
+      ...(this.fullPull ? { fullPull: true } : {}),
     };
   }
 }
@@ -294,7 +313,8 @@ export class ScrapeManager {
   expireIfStale(): ClearedScrapeResult | null {
     if (
       this._active === null ||
-      !this._active.isStale(this._staleTimeoutMs)
+      !this._active.isStale(
+        this._active.staleTimeoutMs ?? this._staleTimeoutMs)
     ) {
       return null;
     }
@@ -312,6 +332,7 @@ export class ScrapeManager {
     kind: ScrapeKind,
     iframeGuid?: string,
     tableType?: string,
+    options: ScrapeOptions = {},
   ): StartScrapeResult {
     const expired = this.expireIfStale();
 
@@ -326,6 +347,7 @@ export class ScrapeManager {
       this._clock,
       iframeGuid,
       tableType,
+      options,
     );
 
     this._active = scrape;
