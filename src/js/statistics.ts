@@ -58,7 +58,10 @@ export class Statistics {
 
   async publish(
     getPort: () => Promise<chrome.runtime.Port | null>,
-    purpose: string
+    purpose: string,
+    // When the report should finish (epoch millis), null if that can't be
+    // estimated yet. Left out by senders that don't know either way.
+    finishAt?: number | null,
   ) {
     try {
       const s = this.transmittable();
@@ -72,6 +75,7 @@ export class Statistics {
         action: 'statistics_update',
         statistics: s,
         purpose: purpose,
+        ...(finishAt !== undefined ? {finish_at: finishAt} : {}),
       });
     } catch(ex) {
       console.debug('statistics.publish threw ', ex);

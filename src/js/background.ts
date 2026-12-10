@@ -60,6 +60,7 @@ export interface StatisticsUpdateMessage {
   action: 'statistics_update';
   statistics?: Record<string, number>;
   purpose?: string;
+  finish_at?: number | null;
 }
 
 export interface FallbackPayloadMessage {

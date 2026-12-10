@@ -27,6 +27,7 @@ export function addBanner(statusText?: string, fullPull = false): void {
 <h2></h2>
 <p class="boxtrail_banner_hint"></p>
 <p class="boxtrail_banner_status"></p>
+<p class="boxtrail_banner_timing"></p>
 <div class="boxtrail_banner_progress"></div>
 <div class="boxtrail_banner_breakdown"></div>
   `;
@@ -53,6 +54,14 @@ export function updateBannerStatus(statusText: string): void {
   const statusElem = document.body.querySelector('.boxtrail_banner_status');
   if (statusElem !== null) {
     statusElem.textContent = statusText;
+  }
+}
+
+// Time elapsed and, once it can be estimated, time left and finish time.
+export function updateTiming(text: string): void {
+  const elem = document.body.querySelector('.boxtrail_banner_timing');
+  if (elem !== null && elem.textContent !== text) {
+    elem.textContent = text;
   }
 }
 

@@ -388,6 +388,17 @@ button.boxtrail_months_button:disabled {
   font-variant-numeric: tabular-nums;
 }
 
+#boxtrail_timing {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--boxtrail-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+#boxtrail_timing:empty {
+  display: none;
+}
+
 #boxtrail_statistics:empty {
   display: none;
 }

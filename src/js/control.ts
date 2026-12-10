@@ -3,6 +3,7 @@
 'use strict';
 
 import $ from 'jquery';
+import * as eta from './eta';
 import * as settings from './settings';
 import * as util from './util';
 import * as git_hash from '../generated/git_hash';
@@ -13,6 +14,7 @@ interface BackgroundMessage {
   action: string;
   statistics?: Record<string, number>;
   purpose?: string;
+  finish_at?: number | null;
   active_label?: string;
   scrape?: ScrapeSnapshot;
 }
@@ -98,10 +100,54 @@ function updateProgress(stats: Record<string, number> | null): void {
   meter.children().first().css('width', `${percent}%`);
 }
 
+// Clock for the running report: when it started and, once the Amazon tab
+// has worked it out, when it should finish.
+let timing: {
+  startedAt: number,
+  finishAt: number | null,
+  interval: ReturnType<typeof setInterval>,
+} | null = null;
+
+function updateTiming(): void {
+  if (!timing) {
+    $('#boxtrail_timing').text('');
+    return;
+  }
+  $('#boxtrail_timing').text(eta.describe(
+    timing.startedAt,
+    Date.now(),
+    timing.finishAt === null
+      ? {kind: 'none'}
+      : {kind: 'known', finishAtMillis: timing.finishAt},
+  ));
+}
+
+function startTiming(startedAt: number): void {
+  if (timing?.startedAt === startedAt) {
+    return;
+  }
+  stopTiming();
+  timing = {
+    startedAt,
+    finishAt: null,
+    interval: setInterval(updateTiming, 1000),
+  };
+  updateTiming();
+}
+
+function stopTiming(): void {
+  if (timing) {
+    clearInterval(timing.interval);
+    timing = null;
+  }
+  updateTiming();
+}
+
 function setScraping(isScraping: boolean): void {
   scraping = isScraping;
   if (!isScraping) {
     updateProgress(null);
+    stopTiming();
   }
   $('#boxtrail_stop').toggleClass('hidden', !isScraping);
   $('#boxtrail_clear_cache, #boxtrail_force_logout').prop('disabled', isScraping);
@@ -134,13 +180,15 @@ function handleScrapeState(scrape: ScrapeSnapshot): void {
     case ScrapeState.STARTING:
     case ScrapeState.RUNNING:
       activateScrapingUI(scrape.label, scrape.progress.phase);
+      startTiming(scrape.startedAt);
       break;
     case ScrapeState.COMPLETED:
       activateIdle();
       setStatus(
         'success',
         `Report ready: ${scrape.label}`,
-        'It is in your Amazon tab.',
+        'It is in your Amazon tab. It took ' +
+          eta.formatDuration(scrape.lastHeartbeatAt - scrape.startedAt) + '.',
       );
       break;
     case ScrapeState.ABORTED:
@@ -195,6 +243,10 @@ function connectToBackground() {
         if (msg.statistics) {
           $('#boxtrail_statistics').text(formatStatistics(msg.statistics));
           updateProgress(msg.statistics);
+        }
+        if (timing && msg.finish_at !== undefined) {
+          timing.finishAt = msg.finish_at;
+          updateTiming();
         }
         break;
       case 'scrape_state':

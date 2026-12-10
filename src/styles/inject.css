@@ -247,6 +247,16 @@ html.boxtrail_modal_report {
     margin-top: 12px;
 }
 
+.boxtrail_banner .boxtrail_banner_timing {
+    margin-top: 2px;
+    color: var(--boxtrail-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.boxtrail_banner .boxtrail_banner_timing:empty {
+    display: none;
+}
+
 /* Where the requests are going, by kind of page. */
 
 .boxtrail_banner_breakdown table {

@@ -12,6 +12,7 @@ import * as boxtrail_order from './order';
 import * as boxtrail_table from './table';
 import * as banner from './banner';
 import {dateToDateIsoString} from './date';
+import * as eta from './eta';
 import * as git_hash from '../generated/git_hash';
 import * as iframeWorker from './iframe-worker';
 import * as notice from './notice';
@@ -36,6 +37,61 @@ let activeScrapeIsFullPull = false;
 const SITE: string = urls.getSite();
 let _stats = new stats.Statistics();
 
+// Clock for the active scrape: time elapsed, and for order reports an
+// estimate of the time left.
+let timing: {
+  startedAt: number,
+  estimates: boolean,
+  estimator: eta.Estimator,
+  latest: eta.Estimate,
+  interval: ReturnType<typeof setInterval>,
+} | null = null;
+
+function updateTiming(): void {
+  if (!timing) {
+    return;
+  }
+
+  const now = Date.now();
+  timing.latest = timing.estimates
+    ? eta.estimate(request_log.rows(), timing.estimator, now)
+    : {kind: 'none'};
+  banner.updateTiming(eta.describe(timing.startedAt, now, timing.latest));
+}
+
+function startTiming(startedAt: number, estimates: boolean): void {
+  stopTiming();
+  timing = {
+    startedAt,
+    estimates,
+    estimator: new eta.Estimator(),
+    latest: {kind: 'none'},
+    interval: setInterval(updateTiming, 1000),
+  };
+  updateTiming();
+}
+
+// ending: how the run ended, if its panel stays up to say so.
+function stopTiming(ending?: string): void {
+  if (!timing) {
+    return;
+  }
+
+  clearInterval(timing.interval);
+
+  if (ending) {
+    const ran = eta.formatDuration(Date.now() - timing.startedAt);
+    banner.updateTiming(`${ending} after ${ran}`);
+  }
+
+  timing = null;
+}
+
+// For the popup: when the report should finish, null if not known yet.
+function estimatedFinishAt(): number | null {
+  return timing?.latest.kind == 'known' ? timing.latest.finishAtMillis : null;
+}
+
 function isCurrentScrape(scrapeId: string | undefined): boolean {
   if (!scrapeId) {
     return true;
@@ -55,6 +111,7 @@ function handleScrapeState(scrape: ScrapeSnapshot): void {
       report_shell.setPeriod(scrape.label);
       boxtrail_table.prepareForScrape(
         statusText, scrape.kind === 'orders', activeScrapeIsFullPull);
+      startTiming(scrape.startedAt, scrape.kind === 'orders');
       break;
     case ScrapeState.RUNNING:
       if (activeScrapeId !== scrape.id) {
@@ -63,6 +120,7 @@ function handleScrapeState(scrape: ScrapeSnapshot): void {
         report_shell.setPeriod(scrape.label);
         boxtrail_table.prepareForScrape(
           statusText, scrape.kind === 'orders', activeScrapeIsFullPull);
+        startTiming(scrape.startedAt, scrape.kind === 'orders');
       } else {
         banner.updateBannerStatus(statusText);
       }
@@ -72,6 +130,7 @@ function handleScrapeState(scrape: ScrapeSnapshot): void {
         activeScrapeId = null;
         activeScrapeIsFullPull = false;
         stopStatsTimeout();
+        stopTiming();
         throttle.endScrape();
       }
       break;
@@ -82,6 +141,7 @@ function handleScrapeState(scrape: ScrapeSnapshot): void {
         stopStatsTimeout();
         throttle.endScrape();
         banner.finishBanner(`${scrape.label}: cancelled`);
+        stopTiming('Stopped');
       }
       break;
     case ScrapeState.FAILED:
@@ -96,6 +156,7 @@ function handleScrapeState(scrape: ScrapeSnapshot): void {
             ? `${scrape.label}: failed (${scrape.error})`
             : `${scrape.label}: failed`
         );
+        stopTiming('Failed');
       }
       break;
   }
@@ -118,7 +179,8 @@ function stopStatsTimeout(): void {
 
 function setStatsTimeout() {
   const sendStatsMsg = async () => {
-    await _stats.publish(ports.getBackgroundPort, getScheduler().purpose());
+    await _stats.publish(
+      ports.getBackgroundPort, getScheduler().purpose(), estimatedFinishAt());
     boxtrail_table.updateProgressBar(_stats);
     banner.updateBreakdown(request_log.rows());
   };
@@ -179,6 +241,7 @@ async function giveUpOnFullPull(
   scheduler?.abort();
   throttle.endScrape();
   banner.finishBanner(`Full history: ${reason}`);
+  stopTiming('Stopped');
 
   try {
     const bgPort = await ports.getBackgroundPort();
