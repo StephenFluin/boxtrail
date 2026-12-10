@@ -27,7 +27,7 @@
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
-        "@types/chrome": "0.0.233",
+        "@types/chrome": "^0.3.10",
         "@types/jquery": "^4.0.1",
         "@types/jsdom": "^30.0.0",
         "@types/node": "^24.19.5",
