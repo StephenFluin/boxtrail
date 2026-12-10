@@ -1,6 +1,6 @@
 /* Copyright(c) 2024 Philip Mulcahy. */
 
-import * as azad_entity from './entity';
+import * as boxtrail_entity from './entity';
 
 export interface ColSpec {
   field_name: string;
@@ -8,7 +8,7 @@ export interface ColSpec {
   // Yes: using IEntity here means a tonne of downcasting in the
   // implementations. The alternatives seem (to me) worse.
   render_func?: (
-    entity: azad_entity.IEntity, td: HTMLElement) => Promise<null|void>;
+    entity: boxtrail_entity.IEntity, td: HTMLElement) => Promise<null|void>;
 
   is_numeric: boolean;
   value_promise_func_name?: string;

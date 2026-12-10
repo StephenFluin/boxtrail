@@ -16,17 +16,17 @@ function fakePort(
 }
 
 describe('tab_ports.rootPortsInTab', () => {
-  test('returns only root azad_inject ports for the requested tab in key order', () => {
-    const pTab1B = fakePort('azad_inject:200', 1);
-    const pTab1A = fakePort('azad_inject:100', 1);
-    const pTab1Worker = fakePort('azad_iframe_worker:300', 1);
-    const pTab2 = fakePort('azad_inject:050', 2);
+  test('returns only root boxtrail_inject ports for the requested tab in key order', () => {
+    const pTab1B = fakePort('boxtrail_inject:200', 1);
+    const pTab1A = fakePort('boxtrail_inject:100', 1);
+    const pTab1Worker = fakePort('boxtrail_iframe_worker:300', 1);
+    const pTab2 = fakePort('boxtrail_inject:050', 2);
 
     const contentPorts: Record<string, chrome.runtime.Port> = {
-      'azad_inject:200#1#https://www.amazon.com/b': pTab1B,
-      'azad_inject:100#1#https://www.amazon.com/a': pTab1A,
-      'azad_iframe_worker:300#1#https://www.amazon.com/w': pTab1Worker,
-      'azad_inject:050#2#https://www.amazon.com/c': pTab2,
+      'boxtrail_inject:200#1#https://www.amazon.com/b': pTab1B,
+      'boxtrail_inject:100#1#https://www.amazon.com/a': pTab1A,
+      'boxtrail_iframe_worker:300#1#https://www.amazon.com/w': pTab1Worker,
+      'boxtrail_inject:050#2#https://www.amazon.com/c': pTab2,
     };
 
     expect(tabPorts.rootPortsInTab(contentPorts, 1)).toEqual([pTab1A, pTab1B]);
@@ -36,7 +36,7 @@ describe('tab_ports.rootPortsInTab', () => {
 
   test('returns empty array when tabId is undefined', () => {
     const contentPorts: Record<string, chrome.runtime.Port> = {
-      'azad_inject:100#1#https://www.amazon.com/a': fakePort('azad_inject:100', 1),
+      'boxtrail_inject:100#1#https://www.amazon.com/a': fakePort('boxtrail_inject:100', 1),
     };
 
     expect(tabPorts.rootPortsInTab(contentPorts, undefined)).toEqual([]);
@@ -45,23 +45,23 @@ describe('tab_ports.rootPortsInTab', () => {
 
 describe('tab_ports.getContentPortKey and isPortOwnedByScrape', () => {
   test('builds consistent key with fallbacks for missing sender fields', () => {
-    const full = fakePort('azad_inject:abc', 7, 'https://www.amazon.co.uk/a');
+    const full = fakePort('boxtrail_inject:abc', 7, 'https://www.amazon.co.uk/a');
     expect(tabPorts.getContentPortKey(full)).toBe(
-      'azad_inject:abc#7#https://www.amazon.co.uk/a',
+      'boxtrail_inject:abc#7#https://www.amazon.co.uk/a',
     );
 
-    const bare = fakePort('azad_inject:abc', undefined);
-    expect(tabPorts.getContentPortKey(bare)).toBe('azad_inject:abc#?#?');
+    const bare = fakePort('boxtrail_inject:abc', undefined);
+    expect(tabPorts.getContentPortKey(bare)).toBe('boxtrail_inject:abc#?#?');
   });
 
   test('matches only exact owner port when allowSameTabIframes is false', () => {
-    const owner = fakePort('azad_inject:1', 10, 'https://www.amazon.com/a');
+    const owner = fakePort('boxtrail_inject:1', 10, 'https://www.amazon.com/a');
     const sameTabWorker = fakePort(
-      'azad_iframe_worker:2',
+      'boxtrail_iframe_worker:2',
       10,
       'https://www.amazon.com/w',
     );
-    const otherTabRoot = fakePort('azad_inject:3', 20, 'https://www.amazon.com/b');
+    const otherTabRoot = fakePort('boxtrail_inject:3', 20, 'https://www.amazon.com/b');
     const ownerKey = tabPorts.getContentPortKey(owner);
     const contentPorts: Record<string, chrome.runtime.Port> = {
       [ownerKey]: owner,
@@ -80,14 +80,14 @@ describe('tab_ports.getContentPortKey and isPortOwnedByScrape', () => {
   });
 
   test('matches same-tab iframe workers when allowSameTabIframes is true', () => {
-    const owner = fakePort('azad_inject:1', 10, 'https://www.amazon.com/a');
+    const owner = fakePort('boxtrail_inject:1', 10, 'https://www.amazon.com/a');
     const sameTabWorker = fakePort(
-      'azad_iframe_worker:2',
+      'boxtrail_iframe_worker:2',
       10,
       'https://www.amazon.com/w',
     );
     const otherTabWorker = fakePort(
-      'azad_iframe_worker:3',
+      'boxtrail_iframe_worker:3',
       20,
       'https://www.amazon.com/w',
     );

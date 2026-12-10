@@ -6,8 +6,8 @@
  * and gives a way back to Amazon.
  */
 
-const SHELL_ID = 'azad_report';
-const REPORT_MODE_CLASS = 'azad_report_mode';  // on <html>
+const SHELL_ID = 'boxtrail_report';
+const REPORT_MODE_CLASS = 'boxtrail_report_mode';  // on <html>
 
 const TABLE_TYPE_TITLES: Record<string, string> = {
   orders: 'Orders',
@@ -81,22 +81,22 @@ export function show(tableType: string): HTMLElement {
   const shell = element('div', '');
   shell.id = SHELL_ID;
 
-  const header = element('header', 'azad_report_header');
-  const brand = element('div', 'azad_report_brand');
-  const icon = element('span', 'azad_report_icon');
+  const header = element('header', 'boxtrail_report_header');
+  const brand = element('div', 'boxtrail_report_brand');
+  const icon = element('span', 'boxtrail_report_icon');
   icon.innerHTML = ICON_SVG;
-  brand.append(icon, element('span', 'azad_report_name', 'Boxtrail'));
+  brand.append(icon, element('span', 'boxtrail_report_name', 'Boxtrail'));
 
-  const back = element('a', 'azad_report_back', 'Back to Amazon');
+  const back = element('a', 'boxtrail_report_back', 'Back to Amazon');
   back.href = location.href;
   back.title = 'Leave the report and reload this Amazon page';
 
   header.append(brand, back);
 
-  const intro = element('div', 'azad_report_intro');
-  const h1 = element('h1', 'azad_report_title', title);
-  const meta = element('p', 'azad_report_meta');
-  meta.id = 'azad_report_meta';
+  const intro = element('div', 'boxtrail_report_intro');
+  const h1 = element('h1', 'boxtrail_report_title', title);
+  const meta = element('p', 'boxtrail_report_meta');
+  meta.id = 'boxtrail_report_meta';
   const host = location.hostname.replace(/^www\./, '');
   meta.textContent = [
     periodLabel,
@@ -104,8 +104,8 @@ export function show(tableType: string): HTMLElement {
   ].filter(p => p).join(' · ');
   intro.append(h1, meta);
 
-  const toolbarSlot = element('div', 'azad_report_toolbar_slot');
-  const body = element('main', 'azad_report_body');
+  const toolbarSlot = element('div', 'boxtrail_report_toolbar_slot');
+  const body = element('main', 'boxtrail_report_body');
 
   shell.append(header, intro, toolbarSlot, body);
   document.body.appendChild(shell);
@@ -114,12 +114,12 @@ export function show(tableType: string): HTMLElement {
 
 // Where the report's buttons go, if the shell is showing.
 export function toolbarSlot(): HTMLElement | null {
-  return document.querySelector(`#${SHELL_ID} .azad_report_toolbar_slot`);
+  return document.querySelector(`#${SHELL_ID} .boxtrail_report_toolbar_slot`);
 }
 
 // Adds e.g. "43 rows" to the line under the title.
 export function setRowCount(count: number, noun: string): void {
-  const meta = document.getElementById('azad_report_meta');
+  const meta = document.getElementById('boxtrail_report_meta');
   if (!meta) {
     return;
   }

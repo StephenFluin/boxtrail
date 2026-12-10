@@ -1,13 +1,13 @@
 /* Copyright(c) 2021-2026 Philip Mulcahy. */
 
-import * as azad_item from './item';
-import * as azad_order from './order';
+import * as boxtrail_item from './item';
+import * as boxtrail_order from './order';
 
 // Ugly abstraction used to lubricate extracting display data from business
 // objects such as Orders and Items.
 export interface IEntity {}
 
-export type Value = number|string|Date|azad_item.IItem[]|null;
+export type Value = number|string|Date|boxtrail_item.IItem[]|null;
 export type Field = (()=>Promise<Value>)|Value;
 
 export function field_from_entity(
@@ -20,8 +20,8 @@ export function field_from_entity(
     }
 
     const value = is_order(entity) ?
-        (entity as azad_order.IOrder)[field_name as keyof azad_order.IOrder] :
-        (entity as azad_item.IItem)[field_name as keyof azad_item.IItem];
+        (entity as boxtrail_order.IOrder)[field_name as keyof boxtrail_order.IOrder] :
+        (entity as boxtrail_item.IItem)[field_name as keyof boxtrail_item.IItem];
     if (is_order(value)) {
       throw field_name + "'s type is an Order, not a Value or Promise to Value";
     }

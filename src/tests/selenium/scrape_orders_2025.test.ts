@@ -29,7 +29,7 @@ describe('Boxtrail E2E Orders Scrape', () => {
     // Explicitly click the Orders radio button to ensure we don't accidentally scrape transactions from a previous test run
     console.log('Selecting "Orders" table type...');
     const ordersRadioBtn = await driver.wait(
-      until.elementLocated(By.id('azad_show_orders')),
+      until.elementLocated(By.id('boxtrail_show_orders')),
       10000
     );
     await ordersRadioBtn.click();
@@ -40,7 +40,7 @@ describe('Boxtrail E2E Orders Scrape', () => {
     await driver.wait(async () => {
       try {
         const yearButton = await driver.findElement(
-          By.css(`.azad_year_button[value="${targetYear}"]`)
+          By.css(`.boxtrail_year_button[value="${targetYear}"]`)
         );
         if (yearButton) {
           await yearButton.click();
@@ -66,10 +66,10 @@ describe('Boxtrail E2E Orders Scrape', () => {
 
     console.log('Waiting for scraping to complete (waiting for Datatables info element)...');
     await driver.wait(
-      until.elementLocated(By.id('azad_order_table_info')),
+      until.elementLocated(By.id('boxtrail_order_table_info')),
       240000 // Up to 4 minutes for scraping and processing to finish
     );
-    const orderTable = await driver.findElement(By.id('azad_order_table'));
+    const orderTable = await driver.findElement(By.id('boxtrail_order_table'));
 
     // 5. Mapped Column Headers dynamically
     const headers = await orderTable.findElements(By.css('thead th'));
@@ -89,7 +89,7 @@ describe('Boxtrail E2E Orders Scrape', () => {
     try {
       console.log('Attempting to change Datatables page length to "All"...');
       const selectElement = await driver.findElement(
-        By.css('#azad_order_table_length select, .dataTables_length select, .dt-length select')
+        By.css('#boxtrail_order_table_length select, .dataTables_length select, .dt-length select')
       );
       await selectElement.sendKeys('All');
     } catch (e) {
@@ -98,7 +98,7 @@ describe('Boxtrail E2E Orders Scrape', () => {
 
     // 7. Parse total count from the DataTable info element
     const infoText = await driver.findElement(
-      By.css('#azad_order_table_info, .dataTables_info, .dt-info')
+      By.css('#boxtrail_order_table_info, .dataTables_info, .dt-info')
     ).getText();
     console.log('Datatable info text:', infoText);
     const match = infoText.match(/of\s+([\d,]+)\s+entries/i);

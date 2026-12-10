@@ -1,6 +1,6 @@
 /* Copyright(c) 2017-2021 Philip Mulcahy. */
 
-import * as azad_entity from './entity';
+import * as boxtrail_entity from './entity';
 import * as extraction from './extraction';
 import * as order_header from './order_header';
 import * as request_scheduler from './request_scheduler';
@@ -10,7 +10,7 @@ import * as strategy from './strategy';
 import * as urls from './url';
 import * as util from './util';
 
-export interface IItem extends azad_entity.IEntity {
+export interface IItem extends boxtrail_entity.IEntity {
   description: string;
   unit_price: string;
   total_price: string;

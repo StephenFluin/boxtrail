@@ -146,7 +146,7 @@ export function addButton(
     removeButton(name);
     const a = document.createElement('button');
     if(typeof(button_class) === 'undefined') {
-        button_class = 'azad_default_button';
+        button_class = 'boxtrail_default_button';
     }
     a.innerText = name;
     a.setAttribute('type', 'button');
@@ -159,17 +159,17 @@ export function addButton(
 // Buttons live together in one toolbar at the top of the page, in the order
 // they were added.
 function getToolbar(): HTMLElement {
-    const id = 'azad_toolbar';
+    const id = 'boxtrail_toolbar';
     const existing = document.getElementById(id);
     if (existing) {
         return existing;
     }
     const toolbar = document.createElement('div');
     toolbar.id = id;
-    toolbar.setAttribute('class', 'azad_toolbar');
+    toolbar.setAttribute('class', 'boxtrail_toolbar');
     toolbar.setAttribute('role', 'toolbar');
     toolbar.setAttribute('aria-label', 'Report actions');
-    const slot = document.querySelector('#azad_report .azad_report_toolbar_slot');
+    const slot = document.querySelector('#boxtrail_report .boxtrail_report_toolbar_slot');
     if (slot) {
         slot.appendChild(toolbar);
     } else {
@@ -188,17 +188,17 @@ export function removeButton(name: string) {
 export function clearBody(): void {
     Array.from(document.body.children).forEach(
         function(elem: Element) {
-            if (elem.id === 'azad_modal_backdrop') {
+            if (elem.id === 'boxtrail_modal_backdrop') {
                 return;
             }
-            if (elem.id === 'azad_report') {
+            if (elem.id === 'boxtrail_report') {
                 elem.remove();
                 return;
             }
             if( !(
                 elem.hasAttribute('class') &&
                 elem.getAttribute('class')!.includes('order_reporter_') &&
-                elem.getAttribute('class')!.includes('azad')
+                elem.getAttribute('class')!.includes('boxtrail')
             )) {
                 document.body.removeChild(elem);
             }

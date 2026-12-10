@@ -3,13 +3,13 @@
 // manifest.json injects this bundle into Amazon pages with all_frames: true,
 // so it runs in three frame roles (dispatched in initialiseContentScript()):
 //   1. Top-level Amazon page (!isIframe): owns scrape UI, scheduler, and table.
-//   2. Azad worker iframe (isWorker): requests and runs a single iframe task.
+//   2. Boxtrail worker iframe (isWorker): requests and runs a single iframe task.
 //   3. Foreign Amazon iframe (isIframe && !isWorker): exits immediately.
 
 'use strict';
 
-import * as azad_order from './order';
-import * as azad_table from './table';
+import * as boxtrail_order from './order';
+import * as boxtrail_table from './table';
 import * as banner from './banner';
 import {dateToDateIsoString} from './date';
 import * as git_hash from '../generated/git_hash';
@@ -53,7 +53,7 @@ function handleScrapeState(scrape: ScrapeSnapshot): void {
       activeScrapeId = scrape.id;
       activeScrapeIsFullPull = !!scrape.fullPull;
       report_shell.setPeriod(scrape.label);
-      azad_table.prepareForScrape(
+      boxtrail_table.prepareForScrape(
         statusText, scrape.kind === 'orders', activeScrapeIsFullPull);
       break;
     case ScrapeState.RUNNING:
@@ -61,7 +61,7 @@ function handleScrapeState(scrape: ScrapeSnapshot): void {
         activeScrapeId = scrape.id;
         activeScrapeIsFullPull = !!scrape.fullPull;
         report_shell.setPeriod(scrape.label);
-        azad_table.prepareForScrape(
+        boxtrail_table.prepareForScrape(
           statusText, scrape.kind === 'orders', activeScrapeIsFullPull);
       } else {
         banner.updateBannerStatus(statusText);
@@ -119,7 +119,7 @@ function stopStatsTimeout(): void {
 function setStatsTimeout() {
   const sendStatsMsg = async () => {
     await _stats.publish(ports.getBackgroundPort, getScheduler().purpose());
-    azad_table.updateProgressBar(_stats);
+    boxtrail_table.updateProgressBar(_stats);
     banner.updateBreakdown(request_log.rows());
   };
 
@@ -196,7 +196,7 @@ async function fetchAndShowOrders(
   purpose: string,
   fetchOrders: (
     scheduler: request_scheduler.IRequestScheduler,
-  ) => Promise<azad_order.IOrder[]>,
+  ) => Promise<boxtrail_order.IOrder[]>,
   tableType: string,
   scrapeId?: string,
   fullPull = false,
@@ -213,7 +213,7 @@ async function fetchAndShowOrders(
     );
     const orderPromises = fetchOrders(getScheduler());
 
-    return await azad_table.display(
+    return await boxtrail_table.display(
       orderPromises,
       tableType,
       () => isCurrentScrape(scrapeId),
@@ -232,7 +232,7 @@ function fetchAndShowOrdersByYears(
 ): Promise<HTMLTableElement | undefined> {
   return fetchAndShowOrders(
     fullPull ? 'full history' : years.join(', '),
-    (sched) => azad_order.getOrdersByYear(years, sched, () => true),
+    (sched) => boxtrail_order.getOrdersByYear(years, sched, () => true),
     tableType,
     scrapeId,
     fullPull,
@@ -252,7 +252,7 @@ function fetchAndShowOrdersByRange(
   return fetchAndShowOrders(
     purpose,
     (sched) =>
-      azad_order.getOrdersByRange(
+      boxtrail_order.getOrdersByRange(
         start_date,
         end_date,
         sched,
@@ -289,14 +289,14 @@ async function initialiseIframeWorker(): Promise<void> {
   if (bg_port) {
     void iframeWorker.requestInstructions(ports.getBackgroundPort);
   }
-  console.log('AZAD_DIAGNOSTICS: inject.ts iframe worker registered with background port');
+  console.log('inject.ts iframe worker registered with background port');
 }
 
 async function initialiseRootPage(): Promise<void> {
   await registerMessageHandler(handleMessageFromBackgroundToRootContentPage);
-  console.log('AZAD_DIAGNOSTICS: inject.ts root page registered with background port');
+  console.log('inject.ts root page registered with background port');
 
-  document.documentElement.setAttribute('data-azad-extension-id', chrome.runtime.id);
+  document.documentElement.setAttribute('data-boxtrail-extension-id', chrome.runtime.id);
   void periods.advertisePeriods();
 }
 
@@ -305,7 +305,7 @@ function handleMessageFromBackgroundToRootContentPage(msg: Record<string, unknow
   switch(action) {
     case 'dump_order_detail':
       resetScheduler('dump_order_detail');
-      azad_table.dumpOrderDiagnostics(msg.order_id as string, getScheduler);
+      boxtrail_table.dumpOrderDiagnostics(msg.order_id as string, getScheduler);
       break;
     case 'scrape_years':
       {
@@ -350,7 +350,7 @@ function handleMessageFromBackgroundToRootContentPage(msg: Record<string, unknow
         const autoExport = activeScrapeIsFullPull && isCurrentScrape(scrapeId);
         void (async () => {
           try {
-            await azad_table.display(
+            await boxtrail_table.display(
               Promise.resolve(msg.transactions as transaction.Transaction[]),
               'transactions',
               () => isCurrentScrape(scrapeId),

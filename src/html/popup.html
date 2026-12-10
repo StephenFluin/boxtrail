@@ -7,8 +7,8 @@
     <script src="control.bundle.js"></script>
   </head>
   <body>
-    <header class="azad_header">
-      <svg class="azad_logo" viewBox="31 32 66 58" width="22" height="20"
+    <header class="boxtrail_header">
+      <svg class="boxtrail_logo" viewBox="31 32 66 58" width="22" height="20"
            aria-hidden="true">
         <rect x="31" y="32" width="66" height="15" rx="4" fill="#f29a1f"/>
         <rect x="31" y="51" width="66" height="2" rx="1" fill="#8fa8f5"/>
@@ -19,7 +19,7 @@
         <rect x="54" y="81" width="31" height="9" rx="3" fill="#fff"/>
       </svg>
       <h1>Boxtrail</h1>
-      <button type="button" class="azad_icon_button" id="azad_hide_controls"
+      <button type="button" class="boxtrail_icon_button" id="boxtrail_hide_controls"
               aria-label="Close" title="Close">
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
           <path d="M4 4l8 8M12 4l-8 8" />
@@ -27,52 +27,52 @@
       </button>
     </header>
 
-    <main id="azad_page_default" class="azad_control_page">
-      <section class="azad_section" aria-labelledby="azad_report_heading">
-        <h2 id="azad_report_heading">Report</h2>
-        <div id="azad_table_type_setting" class="azad_segmented"
-             role="radiogroup" aria-labelledby="azad_report_heading">
-          <input type="radio" class="azad_table_type"
-                 id="azad_show_items" name="table_type"/>
-          <label for="azad_show_items">Items</label>
-          <input type="radio" class="azad_table_type"
-                 id="azad_show_orders" name="table_type"/>
-          <label for="azad_show_orders">Orders</label>
-          <input type="radio" class="azad_table_type"
-                 id="azad_show_shipments" name="table_type"/>
-          <label for="azad_show_shipments">Shipments</label>
-          <input type="radio" class="azad_table_type"
-                 id="azad_show_transactions" name="table_type"/>
-          <label for="azad_show_transactions">Transactions</label>
+    <main id="boxtrail_page_default" class="boxtrail_control_page">
+      <section class="boxtrail_section" aria-labelledby="boxtrail_report_heading">
+        <h2 id="boxtrail_report_heading">Report</h2>
+        <div id="boxtrail_table_type_setting" class="boxtrail_segmented"
+             role="radiogroup" aria-labelledby="boxtrail_report_heading">
+          <input type="radio" class="boxtrail_table_type"
+                 id="boxtrail_show_items" name="table_type"/>
+          <label for="boxtrail_show_items">Items</label>
+          <input type="radio" class="boxtrail_table_type"
+                 id="boxtrail_show_orders" name="table_type"/>
+          <label for="boxtrail_show_orders">Orders</label>
+          <input type="radio" class="boxtrail_table_type"
+                 id="boxtrail_show_shipments" name="table_type"/>
+          <label for="boxtrail_show_shipments">Shipments</label>
+          <input type="radio" class="boxtrail_table_type"
+                 id="boxtrail_show_transactions" name="table_type"/>
+          <label for="boxtrail_show_transactions">Transactions</label>
         </div>
-        <p class="azad_hint" id="azad_table_type_hint"></p>
+        <p class="boxtrail_hint" id="boxtrail_table_type_hint"></p>
       </section>
 
-      <section class="azad_section" aria-labelledby="azad_period_heading">
-        <h2 id="azad_period_heading">Time period</h2>
-        <p class="azad_hint">Choose a period to start building the report in
+      <section class="boxtrail_section" aria-labelledby="boxtrail_period_heading">
+        <h2 id="boxtrail_period_heading">Time period</h2>
+        <p class="boxtrail_hint">Choose a period to start building the report in
           your Amazon tab.</p>
-        <div id="azad_year_missing_message"></div>
-        <div id="azad_year_list" class="azad_period_grid"></div>
+        <div id="boxtrail_year_missing_message"></div>
+        <div id="boxtrail_year_list" class="boxtrail_period_grid"></div>
       </section>
 
-      <section id="azad_info" class="azad_status" data-tone="idle"
+      <section id="boxtrail_info" class="boxtrail_status" data-tone="idle"
                aria-live="polite">
-        <div class="azad_status_row">
-          <div id="azad_state">Ready</div>
-          <button type="button" class="azad_action azad_button_danger hidden"
-                  id="azad_stop">Stop</button>
+        <div class="boxtrail_status_row">
+          <div id="boxtrail_state">Ready</div>
+          <button type="button" class="boxtrail_action boxtrail_button_danger hidden"
+                  id="boxtrail_stop">Stop</button>
         </div>
-        <div id="azad_phase"></div>
-        <div id="azad_statistics"></div>
-        <div id="azad_progress" class="hidden" role="progressbar"
+        <div id="boxtrail_phase"></div>
+        <div id="boxtrail_statistics"></div>
+        <div id="boxtrail_progress" class="hidden" role="progressbar"
              aria-label="Report progress" aria-valuemin="0"
              aria-valuemax="100" aria-valuenow="0"><div></div></div>
       </section>
 
-      <details class="azad_section azad_options">
+      <details class="boxtrail_section boxtrail_options">
         <summary><h2>Options</h2></summary>
-        <table id="azad_settings">
+        <table id="boxtrail_settings">
           <tr>
             <td>
               <input type="checkbox" id="show_totals_in_csv"/>
@@ -85,7 +85,7 @@
               <input type="checkbox" id="show_invoice_links"
                      aria-describedby="show_invoice_links_hint"/>
               <label for="show_invoice_links">Show invoice links</label>
-              <p class="azad_hint" id="show_invoice_links_hint">Amazon's
+              <p class="boxtrail_hint" id="show_invoice_links_hint">Amazon's
                 invoice links are often missing or broken.</p>
             </td>
           </tr>
@@ -95,7 +95,7 @@
                      aria-describedby="show_category_hint"/>
               <label for="show_category_in_items_view">Show category in the
                 Items report</label>
-              <p class="azad_hint" id="show_category_hint">Makes reports
+              <p class="boxtrail_hint" id="show_category_hint">Makes reports
                 slower to build.</p>
             </td>
           </tr>
@@ -111,7 +111,7 @@
               <input type="checkbox" id="throttle_page_loads"
                      aria-describedby="throttle_page_loads_hint"/>
               <label for="throttle_page_loads">Slow down page loads</label>
-              <p class="azad_hint" id="throttle_page_loads_hint">Waits 2 to 5
+              <p class="boxtrail_hint" id="throttle_page_loads_hint">Waits 2 to 5
                 seconds between Amazon page loads. Try it if Amazon shows
                 errors or sign-in prompts partway through a report. Reports
                 take much longer; already-fetched orders aren't
@@ -120,37 +120,37 @@
           </tr>
         </table>
 
-        <details class="azad_full_pull">
+        <details class="boxtrail_full_pull">
           <summary>Full history export</summary>
-          <p class="azad_hint">Builds the report chosen above for every year
+          <p class="boxtrail_hint">Builds the report chosen above for every year
             you've ordered in, then downloads it as a CSV. To stay well
             clear of Amazon's limits it loads about one page every 10
             seconds, whatever the setting above says, so it is slow: around
             100 to 150 orders an hour. Keep the Amazon tab open and your
             computer awake. You can stop and start again later; pages
             already fetched are kept.</p>
-          <button type="button" class="azad_action azad_button_quiet"
-                  id="azad_full_pull_start">Start full export</button>
+          <button type="button" class="boxtrail_action boxtrail_button_quiet"
+                  id="boxtrail_full_pull_start">Start full export</button>
         </details>
       </details>
     </main>
 
-    <footer id="azad_page_actions" class="azad_control_page azad_footer">
-      <div id="azad_actions">
-        <button type="button" class="azad_action azad_button_quiet"
-                id="azad_clear_cache"
+    <footer id="boxtrail_page_actions" class="boxtrail_control_page boxtrail_footer">
+      <div id="boxtrail_actions">
+        <button type="button" class="boxtrail_action boxtrail_button_quiet"
+                id="boxtrail_clear_cache"
                 title="Forget previously fetched orders so the next report fetches everything again">
           Clear cache
         </button>
-        <button type="button" class="azad_action azad_button_quiet"
-                id="azad_force_logout"
+        <button type="button" class="boxtrail_action boxtrail_button_quiet"
+                id="boxtrail_force_logout"
                 title="Sign out of Amazon in your open Amazon tabs, e.g. to switch accounts">
           Sign out of Amazon
         </button>
       </div>
-      <div class="azad_footer_meta">
-        <div id="azad_version">version unknown</div>
-        <div class="azad_disclaimer">Not affiliated with Amazon</div>
+      <div class="boxtrail_footer_meta">
+        <div id="boxtrail_version">version unknown</div>
+        <div class="boxtrail_disclaimer">Not affiliated with Amazon</div>
       </div>
     </footer>
   </body>

@@ -63,7 +63,7 @@ testWithData(
   'transaction page graph experiment amazon.co.uk',
   () => {
     const htmlFilePath =
-      './src/tests/azad_test_data/transactions/cmulcahy/2025-06-09.html';
+      './src/tests/boxtrail_test_data/transactions/cmulcahy/2025-06-09.html';
 
     const html: string = fs.readFileSync(htmlFilePath, 'utf8');
     const doc: Document = new jsdom.JSDOM(html).window.document;

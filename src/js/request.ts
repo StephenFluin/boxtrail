@@ -17,7 +17,7 @@ interface IResponse<T> {
 }
 
 export interface IFetcher {
-  execute(): Promise<AzadResponseEvent>;
+  execute(): Promise<BoxtrailResponseEvent>;
 }
 
 export interface CachePolicy<T> {
@@ -60,7 +60,7 @@ function makeXHRTask(
 ): IFetcher {
   return {
     execute: () => {
-      const eventPromise = new Promise<AzadResponseEvent>( (resolve, reject) => {
+      const eventPromise = new Promise<BoxtrailResponseEvent>( (resolve, reject) => {
         const xhr = new XMLHttpRequest();
         console.log('opening xhr on ' + url);
         xhr.open('GET', url, true);
@@ -145,7 +145,7 @@ function makeDynamicFetchTask(
   purpose: string,
 ): IFetcher {
   return {
-    execute: async function(): Promise<AzadResponseEvent>{
+    execute: async function(): Promise<BoxtrailResponseEvent>{
       const response = await iframeWorker.fetchURL(url, readyXPath, purpose);
 
       return {
@@ -158,16 +158,16 @@ function makeDynamicFetchTask(
   };
 }
 
-export type AzadResponseEvent = {
+export type BoxtrailResponseEvent = {
   target: {
     responseText: string;
     responseURL: string;
   }
 };
 
-export type EventConverter<T> = (evt: AzadResponseEvent) => T | Promise<T>;
+export type EventConverter<T> = (evt: BoxtrailResponseEvent) => T | Promise<T>;
 
-// Embedding this code in AzadRequest.constructor means initialisation order
+// Embedding this code in BoxtrailRequest.constructor means initialisation order
 // nightmares - at least we keep the mess isolated by doing it in a dedicated
 // function here.
 function make_promise_with_callbacks<T>(): {
@@ -189,7 +189,7 @@ function make_promise_with_callbacks<T>(): {
   };
 }
 
-class AzadRequest<T> {
+class BoxtrailRequest<T> {
   _state: base.State = base.State.NEW;
   _url: string;
   _request_type: string;
@@ -231,7 +231,7 @@ class AzadRequest<T> {
     this._reject_response = response_promise_stuff.reject;
     this._state = base.State.NEW;
     setTimeout(() => this.A_Enqueue());
-    console.debug('AzadRequest NEW ' + this._url);
+    console.debug('BoxtrailRequest NEW ' + this._url);
   }
 
   key(): string {
@@ -242,7 +242,7 @@ class AzadRequest<T> {
 
   change_state(new_state: base.State): void {
     console.debug(
-      'AzadRequest', base.State[this._state],
+      'BoxtrailRequest', base.State[this._state],
       '->', base.State[new_state], this._url);
 
     this._state = new_state;
@@ -253,7 +253,7 @@ class AzadRequest<T> {
       const allowables = allowable_existing_state as base.State[];
 
       if (!allowables.includes(this._state)) {
-        const msg = 'AzadRequest unexpected state: '
+        const msg = 'BoxtrailRequest unexpected state: '
                   + base.State[this._state]
                   + ' but expecting one of ['
                   + allowables.map(a => base.State[a]).join(',')
@@ -319,7 +319,7 @@ class AzadRequest<T> {
           return;
         }
         this.change_state(base.State.SENT);
-        let evt: AzadResponseEvent;
+        let evt: BoxtrailResponseEvent;
         try {
           evt = await this._fetcher.execute();
           throttle.noteResult(true);
@@ -355,12 +355,12 @@ class AzadRequest<T> {
     if (this._url in url_map) {
       const response_text = url_map[this._url];
 
-      const fake_event: AzadResponseEvent = {
+      const fake_event: BoxtrailResponseEvent = {
         target: {
           responseURL: this._url,
           responseText: response_text,
         }
-      } as AzadResponseEvent;
+      } as BoxtrailResponseEvent;
 
       setTimeout(() => this.E_Response(fake_event));
       return Promise.resolve();
@@ -379,7 +379,7 @@ class AzadRequest<T> {
     setTimeout(() => this.IJK_Success(converted), 0);
   }
 
-  E_Response(evt: AzadResponseEvent) {
+  E_Response(evt: BoxtrailResponseEvent) {
     this.check_state([base.State.SENT, base.State.DEQUEUED]);
     this.change_state(base.State.RESPONDED);
     this._scheduler.stats().increment(stats.OStatsKey.COMPLETED_COUNT);
@@ -416,10 +416,10 @@ class AzadRequest<T> {
     }
   }
 
-  async H_Convert(evt: AzadResponseEvent): Promise<void> {
+  async H_Convert(evt: BoxtrailResponseEvent): Promise<void> {
     this.check_state(base.State.RESPONDED);
 
-    const protected_converter = async (convertEvt: AzadResponseEvent): Promise<T|null> => {
+    const protected_converter = async (convertEvt: BoxtrailResponseEvent): Promise<T|null> => {
       try {
         console.debug(
           'protected_converter', this._debug_context, this._url,
@@ -518,7 +518,7 @@ export async function makeAsyncRequest<T>(
   debug_context: string,
   cache_policy: CachePolicy<T> = {},
 ): Promise<T> {
-  // Same key as AzadRequest.key(), plus nocache so a request that must be
+  // Same key as BoxtrailRequest.key(), plus nocache so a request that must be
   // fresh never joins one that may come from the cache.
   const key = request_type + '#' +
     urls.cacheKeyUrl(urls.normalizeUrl(url, urls.getSite())) +
@@ -543,7 +543,7 @@ export async function makeAsyncRequest<T>(
     return joined;
   }
 
-  const req = new AzadRequest(
+  const req = new BoxtrailRequest(
     url,
     request_type,
     fetcher,

@@ -415,7 +415,7 @@ export function paymentsFromDetailPage(
 }
 
 function paymentsFromResponseEvent(
-  evt: req.AzadResponseEvent,
+  evt: req.BoxtrailResponseEvent,
   orderHeader: order_header.IOrderHeader,
 ): Payments {
   if (!evt.target?.responseText) {

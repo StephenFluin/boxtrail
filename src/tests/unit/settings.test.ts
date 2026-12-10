@@ -17,7 +17,7 @@ describe('settings.store serialization', () => {
 
   test('serializes concurrent store calls so no updates are lost', async () => {
     const backing: Record<string, string> = {
-      azad_settings: JSON.stringify({ existing: true }),
+      boxtrail_settings: JSON.stringify({ existing: true }),
     };
 
     (globalThis as { chrome?: unknown }).chrome = {
@@ -43,15 +43,15 @@ describe('settings.store serialization', () => {
 
     await Promise.all([
       settings.storeBoolean('show_totals_in_csv', true),
-      settings.storeString('azad_table_type', 'shipments'),
+      settings.storeString('boxtrail_table_type', 'shipments'),
       settings.storeBoolean('show_shipment_info', true),
     ]);
 
-    const finalSettings = JSON.parse(backing.azad_settings);
+    const finalSettings = JSON.parse(backing.boxtrail_settings);
     expect(finalSettings).toEqual({
       existing: true,
       show_totals_in_csv: true,
-      azad_table_type: 'shipments',
+      boxtrail_table_type: 'shipments',
       show_shipment_info: true,
     });
   });

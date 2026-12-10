@@ -2,7 +2,7 @@
 
 'use strict';
 
-import * as azad_order from '../js/order';
+import * as boxtrail_order from '../js/order';
 import * as extraction from '../js/extraction';
 import * as fs from 'fs';
 import * as jsdom from 'jsdom';
@@ -23,7 +23,7 @@ import * as xpaths from '../js/xpaths';
 //
 ///////////////////////////////////////////////////////////////////////////////
 
-const DATA_ROOT_PATH = './src/tests/azad_test_data/data';
+const DATA_ROOT_PATH = './src/tests/boxtrail_test_data/data';
 
 function dirHasDirs(dir: fs.Dirent, dirs: string[]): boolean {
   return fs.readdirSync(
@@ -59,7 +59,7 @@ export function orderFromTestData(
   order_id: string,
   collection_date: string,
   site: string
-): azad_order.IOrder | null {
+): boxtrail_order.IOrder | null {
   const path = sitePath(site) + '/input/' + order_id + '_' +
                collection_date + '.json';
 
@@ -68,7 +68,7 @@ export function orderFromTestData(
   const url_map: request_scheduler.string_string_map = {};
 
   // TODO Contrive a way for www.amazon.com and similar to be replaced
-  //      with www.azadexample.com.
+  //      with www.boxtrailexample.com.
   url_map[order_dump.list_url] = order_dump.list_html;
   url_map[order_dump.detail_url] = order_dump.detail_html;
   url_map[order_dump.payments_url] = order_dump.invoice_html;
@@ -122,7 +122,7 @@ export function orderFromTestData(
     order_dump.list_url,
   );
 
-  const order: azad_order.IOrder|null = azad_order.create(
+  const order: boxtrail_order.IOrder|null = boxtrail_order.create(
     header,
     scheduler,
     (_d: Date|null) => true,  // DateFilter

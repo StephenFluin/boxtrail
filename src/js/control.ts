@@ -55,7 +55,7 @@ let scraping = false;
 let knownYears: number[] = [];
 
 function updateFullPullButton(): void {
-  $('#azad_full_pull_start').prop(
+  $('#boxtrail_full_pull_start').prop(
     'disabled', scraping || knownYears.length == 0);
 }
 
@@ -76,9 +76,9 @@ $(document).ready(function() {
 
 function setStatus(tone: StatusTone, text: string, phase: string = ''): void {
   console.log('setStatus', tone, text, phase);
-  $('#azad_info').attr('data-tone', tone);
-  $('#azad_state').text(text);
-  $('#azad_phase').text(phase);
+  $('#boxtrail_info').attr('data-tone', tone);
+  $('#boxtrail_state').text(text);
+  $('#boxtrail_phase').text(phase);
 }
 
 function capitalise(s: string): string {
@@ -86,7 +86,7 @@ function capitalise(s: string): string {
 }
 
 function updateProgress(stats: Record<string, number> | null): void {
-  const meter = $('#azad_progress');
+  const meter = $('#boxtrail_progress');
   const n = (k: string) => stats?.[k] ?? 0;
   const total = n('COMPLETED_COUNT') + n('RUNNING_COUNT') + n('QUEUED_COUNT');
   if (!scraping || total == 0) {
@@ -103,10 +103,10 @@ function setScraping(isScraping: boolean): void {
   if (!isScraping) {
     updateProgress(null);
   }
-  $('#azad_stop').toggleClass('hidden', !isScraping);
-  $('#azad_clear_cache, #azad_force_logout').prop('disabled', isScraping);
+  $('#boxtrail_stop').toggleClass('hidden', !isScraping);
+  $('#boxtrail_clear_cache, #boxtrail_force_logout').prop('disabled', isScraping);
   updateFullPullButton();
-  $('.azad_year_button, .azad_months_button').prop('disabled', isScraping);
+  $('.boxtrail_year_button, .boxtrail_months_button').prop('disabled', isScraping);
 }
 
 function activateIdle(): void {
@@ -115,7 +115,7 @@ function activateIdle(): void {
 
 function activateScrapingUI(label: string, phase: string = ''): void {
   if (!scraping) {
-    $('#azad_statistics').text('');
+    $('#boxtrail_statistics').text('');
   }
   setScraping(true);
   setStatus(
@@ -126,7 +126,7 @@ function activateScrapingUI(label: string, phase: string = ''): void {
 }
 
 function showNormalPage(): void {
-  $('.azad_control_page').removeClass('hidden');
+  $('.boxtrail_control_page').removeClass('hidden');
 }
 
 function handleScrapeState(scrape: ScrapeSnapshot): void {
@@ -182,10 +182,10 @@ function connectToBackground() {
   console.log('connectToBackground');
 
   // @ts-expect-error: tsc objects to null first parameter for connect();
-  background_port = chrome.runtime.connect(null, { name: 'azad_control' });
+  background_port = chrome.runtime.connect(null, { name: 'boxtrail_control' });
 
   background_port.onDisconnect.addListener(() => {
-    console.warn('AZAD_DIAGNOSTICS: control.ts background_port disconnected');
+    console.warn('control.ts background_port disconnected');
   });
 
   background_port.onMessage.addListener( (msg: BackgroundMessage) => {
@@ -193,7 +193,7 @@ function connectToBackground() {
       case 'statistics_update':
         console.info('control got statistics update');
         if (msg.statistics) {
-          $('#azad_statistics').text(formatStatistics(msg.statistics));
+          $('#boxtrail_statistics').text(formatStatistics(msg.statistics));
           updateProgress(msg.statistics);
         }
         break;
@@ -252,24 +252,24 @@ function postToBackground(action: string): void {
 
 function registerActionButtons() {
   try {
-    $('#azad_clear_cache').on('click', () => {
+    $('#boxtrail_clear_cache').on('click', () => {
       postToBackground('clear_cache');
       setStatus('idle', 'Cache cleared', 'The next report will fetch everything again.');
     });
 
-    $('#azad_force_logout').on('click', () => {
+    $('#boxtrail_force_logout').on('click', () => {
       postToBackground('force_logout');
       setStatus('idle', 'Signing out of Amazon', 'Check your Amazon tab.');
     });
 
-    $('#azad_full_pull_start').on('click', () => void handleFullPullClick());
+    $('#boxtrail_full_pull_start').on('click', () => void handleFullPullClick());
 
-    $('#azad_stop').on('click', () => {
+    $('#boxtrail_stop').on('click', () => {
       console.log('stop clicked');
       handleStopClick();
     });
 
-    $('#azad_hide_controls').on('click', () => {
+    $('#boxtrail_hide_controls').on('click', () => {
       console.log('closing popup');
       window.close();
     });
@@ -281,23 +281,23 @@ function registerActionButtons() {
 function registerTableTypeHint(): void {
   async function update(): Promise<void> {
     const checked = document.querySelector<HTMLInputElement>(
-      '.azad_table_type:checked');
-    const tableType = checked?.id.replace('azad_show_', '') ??
-      await settings.getString('azad_table_type');
+      '.boxtrail_table_type:checked');
+    const tableType = checked?.id.replace('boxtrail_show_', '') ??
+      await settings.getString('boxtrail_table_type');
     const hint = TABLE_TYPE_HINTS[tableType];
-    const elem = document.getElementById('azad_table_type_hint');
+    const elem = document.getElementById('boxtrail_table_type_hint');
     if (!elem) {
       return;
     }
     elem.replaceChildren();
     if (hint) {
       const example = document.createElement('span');
-      example.className = 'azad_hint_example';
+      example.className = 'boxtrail_hint_example';
       example.textContent = 'Example: ' + hint.example;
       elem.append(hint.summary, example);
     }
   }
-  $('.azad_table_type').on('change', () => void update());
+  $('.boxtrail_table_type').on('change', () => void update());
   void update();
 }
 
@@ -319,29 +319,29 @@ function makePeriodButton(
 
 function showPeriodButtons(month_counts: number[], years: number[]): void {
   console.log('show period buttons', month_counts, years);
-  const list = $('#azad_year_list').empty();
+  const list = $('#boxtrail_year_list').empty();
   maybeShowMissingYearsMessage(years.length > 0);
 
   if (month_counts.length) {
-    list.append($('<div class="azad_period_group_label">Recent</div>'));
+    list.append($('<div class="boxtrail_period_group_label">Recent</div>'));
     [...month_counts].sort((a, b) => a - b).forEach(m => {
       const text = m == 1 ? '1 month' : `${m} months`;
       list.append(makePeriodButton(
-        'azad_months_button', m, text, `Last ${text}`, handleMonthsClick));
+        'boxtrail_months_button', m, text, `Last ${text}`, handleMonthsClick));
     });
   }
 
   if (years.length) {
-    list.append($('<div class="azad_period_group_label">By year</div>'));
+    list.append($('<div class="boxtrail_period_group_label">By year</div>'));
     [...years].sort((a, b) => b - a).forEach(year => {
       list.append(makePeriodButton(
-        'azad_year_button', year, String(year), `Year ${year}`, handleYearClick));
+        'boxtrail_year_button', year, String(year), `Year ${year}`, handleYearClick));
     });
   }
 }
 
 function maybeShowMissingYearsMessage(gotSomeYears: boolean) {
-  const elem = document.getElementById('azad_year_missing_message')!;
+  const elem = document.getElementById('boxtrail_year_missing_message')!;
   elem.innerHTML = '';
   if (gotSomeYears) {
     return;
@@ -358,7 +358,7 @@ async function handleYearClick(evt: JQuery.TriggeredEvent<HTMLElement, undefined
   const year: number = parseInt(button.value);
   const years: number[] = [year];
   activateScrapingUI(String(year), 'starting');
-  const tableType = await settings.getString('azad_table_type');
+  const tableType = await settings.getString('boxtrail_table_type');
   if (background_port) {
     console.log('sending scrape_years', year, 'message');
     try {
@@ -383,7 +383,7 @@ async function handleFullPullClick() {
   }
   const years = [...knownYears].sort((a, b) => a - b);
   activateScrapingUI('Full history', 'starting');
-  const tableType = await settings.getString('azad_table_type');
+  const tableType = await settings.getString('boxtrail_table_type');
   if (background_port) {
     console.log('sending full history scrape_years', years, 'message');
     try {
@@ -403,7 +403,7 @@ async function handleFullPullClick() {
 }
 
 function setVersion() {
-  const elem = document.getElementById('azad_version');
+  const elem = document.getElementById('boxtrail_version');
   if (!elem) {
     return;
   }
@@ -421,7 +421,7 @@ async function handleMonthsClick(evt: JQuery.TriggeredEvent<HTMLElement, undefin
     month_count == 1 ? 'last month' : `last ${month_count} months`,
     'starting',
   );
-  const tableType = await settings.getString('azad_table_type');
+  const tableType = await settings.getString('boxtrail_table_type');
   if (background_port) {
     console.log('sending scrape_range', start_date, end_date, 'message');
     background_port.postMessage({

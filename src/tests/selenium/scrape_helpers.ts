@@ -34,7 +34,7 @@ export async function setupAndClearCache(driver: WebDriver, ctx: SeleniumContext
 
   console.log('Clicking clear cache button...');
   const clearCacheBtn = await driver.wait(
-    until.elementLocated(By.id('azad_clear_cache')),
+    until.elementLocated(By.id('boxtrail_clear_cache')),
     10000
   );
   await clearCacheBtn.click();
@@ -46,11 +46,11 @@ export async function setupAndClearCache(driver: WebDriver, ctx: SeleniumContext
   // The notification container is injected at the top of body
   console.log('Waiting for "Cache cleared" notification...');
   await driver.wait(
-    until.elementLocated(By.id('azad_notification_bar_container')),
+    until.elementLocated(By.id('boxtrail_notification_bar_container')),
     15000
   );
   const notification = await driver.wait(
-    until.elementLocated(By.className('azad_notification_bar')),
+    until.elementLocated(By.className('boxtrail_notification_bar')),
     15000
   );
   const text = await notification.getText();

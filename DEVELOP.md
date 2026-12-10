@@ -33,9 +33,9 @@ npm install
 ## Tests
 
 Vitest unit tests live in `src/tests/unit`. Some tests read real Amazon pages that
-users contributed to the original project. That data contains people's
+people contributed. That data contains people's
 orders, so it isn't public: those tests look for it in
-`src/tests/azad_test_data` and skip when it isn't there.
+`src/tests/boxtrail_test_data` and skip when it isn't there.
 
 ## Where to start reading
 

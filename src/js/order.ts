@@ -2,7 +2,7 @@
 
 'use strict';
 
-import * as azad_entity from './entity';
+import * as boxtrail_entity from './entity';
 import * as date from './date';
 import * as iframeWorker from './iframe-worker';
 import * as item from './item';
@@ -20,7 +20,7 @@ import * as util from './util';
 import * as xpaths from './xpaths';
 import * as git_hash from '../generated/git_hash';
 
-export interface IOrder extends azad_entity.IEntity {
+export interface IOrder extends boxtrail_entity.IEntity {
   id(): Promise<string>;
   detail_url(): Promise<string>;
   invoice_url(): Promise<string>;
@@ -48,7 +48,7 @@ export interface IOrder extends azad_entity.IEntity {
   sync(): Promise<ISyncOrder>;
 }
 
-export interface ISyncOrder extends azad_entity.IEntity {
+export interface ISyncOrder extends boxtrail_entity.IEntity {
   id: string;
   detail_url: string;
   invoice_url: string;
@@ -435,7 +435,7 @@ export async function assembleDiagnostics(
 
   function makeCookedLookup(key: string, url: string): Lookup {
     const enrichError = (errStr: string): string => {
-      const iframe = Array.from(document.querySelectorAll('iframe.azad-iframe-worker'))
+      const iframe = Array.from(document.querySelectorAll('iframe.boxtrail-iframe-worker'))
         .find(i => (i as HTMLIFrameElement).src.includes(url)) as HTMLIFrameElement | undefined;
       if (iframe) {
         try {

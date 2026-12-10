@@ -14,7 +14,7 @@ export function addProgressBar(
     parent_element: HTMLElement
 ): IProgressIndicator {
     // remove any existing progress bar
-    const elem = parent_element.querySelector('[class="azad_progress_bar"]');
+    const elem = parent_element.querySelector('[class="boxtrail_progress_bar"]');
     if ( elem !== null ) {
         console.log('removing existing progress indicator');
         elem.parentNode!.removeChild(elem);
@@ -23,7 +23,7 @@ export function addProgressBar(
     console.log('Adding progress indicator');
 
     const a = parent_element.ownerDocument.createElement('div');
-    a.setAttribute('class', 'azad_progress_bar');
+    a.setAttribute('class', 'boxtrail_progress_bar');
     a.setAttribute('title', 'Report progress');
     a.setAttribute('role', 'progressbar');
     a.setAttribute('aria-label', 'Report progress');
@@ -33,7 +33,7 @@ export function addProgressBar(
     parent_element.appendChild(a);
 
     const b = parent_element.ownerDocument.createElement('div');
-    b.setAttribute('class', 'azad_progress_worm');
+    b.setAttribute('class', 'boxtrail_progress_worm');
     b.setAttribute('style', 'width:0px');
     a.insertBefore(
         b,

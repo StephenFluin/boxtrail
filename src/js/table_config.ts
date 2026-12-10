@@ -1,8 +1,8 @@
 /* Copyright(c) 2024,2025 Philip Mulcahy. */
 
-import * as azad_entity from './entity';
-import * as azad_item from './item';
-import * as azad_order from './order';
+import * as boxtrail_entity from './entity';
+import * as boxtrail_item from './item';
+import * as boxtrail_order from './order';
 import * as colspec from './colspec';
 import * as datatable_wrap from './datatable_wrap';
 import {dateToDateIsoString} from './date';
@@ -68,8 +68,8 @@ const ORDER_COLS: colspec.ColSpec[] = [
   {
     field_name: 'order id',
     render_func:
-      async function (order: azad_entity.IEntity, td: HTMLElement) {
-        const o = (order as azad_order.IOrder);
+      async function (order: boxtrail_entity.IEntity, td: HTMLElement) {
+        const o = (order as boxtrail_order.IOrder);
         const id = await o.id();
         const detail_url = await o.detail_url();
         td.innerHTML = util.safe_new_tab_link(detail_url, id);
@@ -85,9 +85,9 @@ const ORDER_COLS: colspec.ColSpec[] = [
   {
     field_name: 'items',
     render_func:
-      async function(order: azad_entity.IEntity, td: HTMLElement) {
-        const o = (order as azad_order.IOrder);
-        const items = await azad_order.get_legacy_items(o);
+      async function(order: boxtrail_entity.IEntity, td: HTMLElement) {
+        const o = (order as boxtrail_order.IOrder);
+        const items = await boxtrail_order.get_legacy_items(o);
         const ul = td.ownerDocument!.createElement('ul');
         for(const title in items) {
           if (Object.prototype.hasOwnProperty.call(items, title)) {
@@ -105,10 +105,10 @@ const ORDER_COLS: colspec.ColSpec[] = [
   // {
   //     field_name: 'shipment_derived_items',
   //     render_func: async function(
-  //       order: azad_entity.IEntity,
+  //       order: boxtrail_entity.IEntity,
   //       td: HTMLElement
   //     ) {
-  //       const shipments = await (order as azad_order.IOrder).shipments();
+  //       const shipments = await (order as boxtrail_order.IOrder).shipments();
   //       const items = shipments.map(s => s.items).flat();
   //       const ul = td.ownerDocument!.createElement('ul');
   //       td.textContent = '';
@@ -127,14 +127,14 @@ const ORDER_COLS: colspec.ColSpec[] = [
   {
     field_name: 'item_reconciliation',
     render_func: async function(
-      order: azad_entity.IEntity,
+      order: boxtrail_entity.IEntity,
       td: HTMLElement,
     ) {
-      const o = (order as azad_order.IOrder);
-      const normalise_items = function(items: azad_item.IItem[]): Set<string> {
+      const o = (order as boxtrail_order.IOrder);
+      const normalise_items = function(items: boxtrail_item.IItem[]): Set<string> {
         return new Set(items.sort(
-          (a: azad_item.IItem,
-           b: azad_item.IItem) => a.description.localeCompare(b.description)
+          (a: boxtrail_item.IItem,
+           b: boxtrail_item.IItem) => a.description.localeCompare(b.description)
         ).map(item => item.description));
       };
       const shipments = await o.shipments();
@@ -179,8 +179,8 @@ const ORDER_COLS: colspec.ColSpec[] = [
     visibility: ()=>Promise.resolve(false),
   }, {
     field_name: 'shipments',
-    render_func: async function(order: azad_entity.IEntity, td: HTMLElement) {
-      const shipments = await (order as azad_order.IOrder).shipments();
+    render_func: async function(order: boxtrail_entity.IEntity, td: HTMLElement) {
+      const shipments = await (order as boxtrail_order.IOrder).shipments();
       const ul = td.ownerDocument!.createElement('ul');
       td.textContent = '';
       td.appendChild(ul);
@@ -212,10 +212,10 @@ const ORDER_COLS: colspec.ColSpec[] = [
     field_name: 'date',
     render_func:
       async function(
-        entity: azad_entity.IEntity,
+        entity: boxtrail_entity.IEntity,
         td: HTMLElement
       ): Promise<null> {
-        const order = entity as azad_order.IOrder;
+        const order = entity as boxtrail_order.IOrder;
         const d: Date|null = await order.date();
         td.innerHTML = d ? dateToDateIsoString(d): '?';
         return null;
@@ -282,16 +282,16 @@ const ORDER_COLS: colspec.ColSpec[] = [
     is_numeric: true,
   }, {
     field_name: 'payments',
-    render_func: (order: azad_entity.IEntity, td: HTMLElement) => {
+    render_func: (order: boxtrail_entity.IEntity, td: HTMLElement) => {
       // TODO replace then with await
-      return (order as azad_order.IOrder).payments().then( payments => {
+      return (order as boxtrail_order.IOrder).payments().then( payments => {
         const ul = td.ownerDocument!.createElement('ul');
         td.textContent = '';
 
         payments.forEach( async (payment: unknown) => {
           const li = document.createElement('li');
           ul.appendChild(li);
-          const detail_url = await (order as azad_order.IOrder).detail_url();
+          const detail_url = await (order as boxtrail_order.IOrder).detail_url();
 
           li.innerHTML = util.safe_new_tab_link(
             detail_url,
@@ -306,8 +306,8 @@ const ORDER_COLS: colspec.ColSpec[] = [
     is_numeric: false,
   }, {
     field_name: 'invoice',
-    render_func: (order: azad_entity.IEntity, td: HTMLElement) => {
-      return (order as azad_order.IOrder).invoice_url().then( url => {
+    render_func: (order: boxtrail_entity.IEntity, td: HTMLElement) => {
+      return (order as boxtrail_order.IOrder).invoice_url().then( url => {
         if ( url ) {
           td.innerHTML = util.safe_new_tab_link(url, url);
         } else {
@@ -325,10 +325,10 @@ const ITEM_COLS: colspec.ColSpec[] = [
   {
     field_name: 'order id',
     render_func: async function(
-      entity: azad_entity.IEntity,
+      entity: boxtrail_entity.IEntity,
       td: HTMLElement
     ): Promise<null> {
-      const item = entity as azad_item.IItem;
+      const item = entity as boxtrail_item.IItem;
       const order_id = item.order_header.id;
       const order_detail_url = item.order_header.detail_url;
       td.innerHTML = util.safe_new_tab_link(order_detail_url, order_id);
@@ -338,10 +338,10 @@ const ITEM_COLS: colspec.ColSpec[] = [
   }, {
     field_name: 'order url',
     render_func: async function(
-      entity: azad_entity.IEntity,
+      entity: boxtrail_entity.IEntity,
       td: HTMLElement
     ): Promise<null> {
-      const item = entity as azad_item.IItem;
+      const item = entity as boxtrail_item.IItem;
       const order_detail_url = item.order_header.detail_url;
       td.innerHTML = order_detail_url;
       return Promise.resolve(null);
@@ -351,10 +351,10 @@ const ITEM_COLS: colspec.ColSpec[] = [
   }, {
     field_name: 'order date',
     render_func: async function(
-      entity: azad_entity.IEntity,
+      entity: boxtrail_entity.IEntity,
       td: HTMLElement
     ): Promise<null> {
-      const item = entity as azad_item.IItem;
+      const item = entity as boxtrail_item.IItem;
       const date = item.order_header.date;
       td.innerHTML = date ? dateToDateIsoString(date): '?';
       return Promise.resolve(null);
@@ -367,8 +367,8 @@ const ITEM_COLS: colspec.ColSpec[] = [
   }, {
     field_name: 'description',
     render_func:
-      function (entity: azad_entity.IEntity, td: HTMLElement): Promise<null> {
-        const item = entity as azad_item.IItem;
+      function (entity: boxtrail_entity.IEntity, td: HTMLElement): Promise<null> {
+        const item = entity as boxtrail_item.IItem;
         td.innerHTML = util.safe_new_tab_link(item.url, item.description);
         td.title = item.description;  // the table shows two lines at most
         return Promise.resolve(null);
@@ -402,7 +402,7 @@ const ITEM_COLS: colspec.ColSpec[] = [
     visibility: category_enabled,
   }, {
     field_name: 'delivered',
-    render_func: async function(item: azad_entity.IEntity, td: HTMLElement) {
+    render_func: async function(item: boxtrail_entity.IEntity, td: HTMLElement) {
       const ei = await (item as order_util.IEnrichedItem);
       const s = ei.shipment;
       td.textContent = shipment.Delivered[s.delivered];
@@ -412,7 +412,7 @@ const ITEM_COLS: colspec.ColSpec[] = [
     visibility: shipment_info_enabled,
   }, {
     field_name: 'shipping status',
-    render_func: async function(item: azad_entity.IEntity, td: HTMLElement) {
+    render_func: async function(item: boxtrail_entity.IEntity, td: HTMLElement) {
       const ei = await (item as order_util.IEnrichedItem);
       const s = ei.shipment;
       td.textContent = s.status;
@@ -422,7 +422,7 @@ const ITEM_COLS: colspec.ColSpec[] = [
     visibility: shipment_info_enabled,
   }, {
     field_name: 'transaction',
-    render_func: async function(item: azad_entity.IEntity, td: HTMLElement) {
+    render_func: async function(item: boxtrail_entity.IEntity, td: HTMLElement) {
       const ei = await (item as order_util.IEnrichedItem);
       const s = ei.shipment;
       const t = s.transaction;
@@ -438,7 +438,7 @@ const ITEM_COLS: colspec.ColSpec[] = [
     visibility: shipment_info_enabled,
   }, {
     field_name: 'tracking link',
-    render_func: async function(item: azad_entity.IEntity, td: HTMLElement) {
+    render_func: async function(item: boxtrail_entity.IEntity, td: HTMLElement) {
       const ei = await (item as order_util.IEnrichedItem);
       const s = ei.shipment;
       const l = s.tracking_link;
@@ -455,7 +455,7 @@ const ITEM_COLS: colspec.ColSpec[] = [
     visibility: shipment_info_enabled,
   }, {
     field_name: 'tracking id',
-    render_func: async function(item: azad_entity.IEntity, td: HTMLElement) {
+    render_func: async function(item: boxtrail_entity.IEntity, td: HTMLElement) {
       const ei = await (item as order_util.IEnrichedItem);
       const s = ei.shipment;
       const id = s.tracking_id;
@@ -465,7 +465,7 @@ const ITEM_COLS: colspec.ColSpec[] = [
     visibility: shipment_info_enabled,
   }, {
     field_name: 'shipment id',
-    render_func: async function(item: azad_entity.IEntity, td: HTMLElement) {
+    render_func: async function(item: boxtrail_entity.IEntity, td: HTMLElement) {
       const ei = item as order_util.IEnrichedItem;
       const s = ei.shipment;
       const id = s.shipment_id;
@@ -480,7 +480,7 @@ const SHIPMENT_COLS: colspec.ColSpec[] = [
   {
     field_name: 'shipment id',
     render_func: function(
-      entity: azad_entity.IEntity,
+      entity: boxtrail_entity.IEntity,
       td: HTMLElement
     ): Promise<null> {
       const shipment_obj = entity as order_util.IEnrichedShipment;
@@ -493,7 +493,7 @@ const SHIPMENT_COLS: colspec.ColSpec[] = [
   }, {
     field_name: 'order id',
     render_func: async function(
-      entity: azad_entity.IEntity,
+      entity: boxtrail_entity.IEntity,
       td: HTMLElement
     ): Promise<null> {
       const shipment_obj = entity as order_util.IEnrichedShipment;
@@ -506,7 +506,7 @@ const SHIPMENT_COLS: colspec.ColSpec[] = [
   }, {
     field_name: 'order url',
     render_func: function(
-      entity: azad_entity.IEntity,
+      entity: boxtrail_entity.IEntity,
       td: HTMLElement
     ): Promise<null> {
       const shipment_obj = entity as order_util.IEnrichedShipment;
@@ -519,7 +519,7 @@ const SHIPMENT_COLS: colspec.ColSpec[] = [
   }, {
     field_name: 'order date',
     render_func: async function(
-      entity: azad_entity.IEntity,
+      entity: boxtrail_entity.IEntity,
       td: HTMLElement
     ): Promise<null> {
       const shipment_obj = entity as order_util.IEnrichedShipment;
@@ -530,7 +530,7 @@ const SHIPMENT_COLS: colspec.ColSpec[] = [
     is_numeric: false,
   }, {
     field_name: 'delivered',
-    render_func: async function(shipment_entity: azad_entity.IEntity, td: HTMLElement) {
+    render_func: async function(shipment_entity: boxtrail_entity.IEntity, td: HTMLElement) {
       const s = shipment_entity as order_util.IEnrichedShipment;
       const statusString = shipment.Delivered[s.delivered];
       td.textContent = statusString;
@@ -540,7 +540,7 @@ const SHIPMENT_COLS: colspec.ColSpec[] = [
     visibility: shipment_info_enabled,
   }, {
     field_name: 'shipping status',
-    render_func: async function(item: azad_entity.IEntity, td: HTMLElement) {
+    render_func: async function(item: boxtrail_entity.IEntity, td: HTMLElement) {
       const s = await (item as order_util.IEnrichedShipment);
       td.textContent = s.status;
       return null;
@@ -549,7 +549,7 @@ const SHIPMENT_COLS: colspec.ColSpec[] = [
     visibility: shipment_info_enabled,
   }, {
     field_name: 'tracking link',
-    render_func: async function(item: azad_entity.IEntity, td: HTMLElement) {
+    render_func: async function(item: boxtrail_entity.IEntity, td: HTMLElement) {
       const s = await (item as order_util.IEnrichedShipment);
       const l = s.tracking_link;
       if (l != null && l != '') {
@@ -565,7 +565,7 @@ const SHIPMENT_COLS: colspec.ColSpec[] = [
     visibility: shipment_info_enabled,
   }, {
     field_name: 'tracking id',
-    render_func: async function(item: azad_entity.IEntity, td: HTMLElement) {
+    render_func: async function(item: boxtrail_entity.IEntity, td: HTMLElement) {
       const s = await (item as order_util.IEnrichedShipment);
       const id = s.tracking_id;
       td.textContent = id;
@@ -579,7 +579,7 @@ const TRANSACTION_COLS: colspec.ColSpec[] = [
   {
     field_name: 'date',
     render_func: function(
-      entity: azad_entity.IEntity,
+      entity: boxtrail_entity.IEntity,
       td: HTMLElement
     ): Promise<null> {
       const t = entity as transaction.Transaction;
@@ -592,7 +592,7 @@ const TRANSACTION_COLS: colspec.ColSpec[] = [
   }, {
     field_name: 'order ids',
     render_func: async function(
-      entity: azad_entity.IEntity,
+      entity: boxtrail_entity.IEntity,
       td: HTMLElement
     ): Promise<null> {
       const t = entity as transaction.Transaction;
@@ -616,7 +616,7 @@ const TRANSACTION_COLS: colspec.ColSpec[] = [
   }, {
     field_name: 'order urls',
     render_func: async function(
-      entity: azad_entity.IEntity,
+      entity: boxtrail_entity.IEntity,
       td: HTMLElement
     ): Promise<null> {
       const t = entity as transaction.Transaction;
@@ -636,7 +636,7 @@ const TRANSACTION_COLS: colspec.ColSpec[] = [
   }, {
     field_name: 'vendor',
     render_func: function(
-      entity: azad_entity.IEntity,
+      entity: boxtrail_entity.IEntity,
       td: HTMLElement
     ): Promise<null> {
       const transaction_obj = entity as transaction.Transaction;
@@ -649,7 +649,7 @@ const TRANSACTION_COLS: colspec.ColSpec[] = [
   }, {
     field_name: 'card_details',
     render_func: async function(
-      entity: azad_entity.IEntity,
+      entity: boxtrail_entity.IEntity,
       td: HTMLElement
     ): Promise<null> {
       const transaction_obj = entity as transaction.Transaction;
@@ -661,7 +661,7 @@ const TRANSACTION_COLS: colspec.ColSpec[] = [
   }, {
     field_name: 'amount',
     render_func: async function(
-      entity: azad_entity.IEntity,
+      entity: boxtrail_entity.IEntity,
       td: HTMLElement
     ): Promise<null> {
       const transaction_obj = entity as transaction.Transaction;

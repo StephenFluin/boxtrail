@@ -83,9 +83,9 @@ import * as util from './util';
 // load, and then waitForXPathToMatch may poll for up to 10s.
 export const FETCH_URL_TIMEOUT_MILLIS = 60 * 1000;
 
-const IFRAME_CLASS = 'azad-iframe-worker';
-const IFRAME_CONTAINER_CLASS = 'azad-iframe-worker-container';
-const IFRAME_BOX_ID = 'azad-iframe-box';
+const IFRAME_CLASS = 'boxtrail-iframe-worker';
+const IFRAME_CONTAINER_CLASS = 'boxtrail-iframe-worker-container';
+const IFRAME_BOX_ID = 'boxtrail-iframe-box';
 
 export type IframeInstructionMessage =
   | { action: 'scrape_transactions'; client?: string; start_date?: string; end_date?: string; years?: string[]; scrape_id?: string; full_pull?: boolean }
@@ -181,19 +181,19 @@ export function createIframe(
   const title = appendChild(
     container,
     'div',
-    'azad-iframe-worker-title',
+    'boxtrail-iframe-worker-title',
     describeTask(purpose),
   );
   title.title = purpose;  // the raw task name, for debugging
 
   appendChild(
-    appendChild(container, 'div', 'azad-iframe-worker-link', null),
+    appendChild(container, 'div', 'boxtrail-iframe-worker-link', null),
     'a',
-    'azad-iframe-worker-url',
+    'boxtrail-iframe-worker-url',
     url
   ).setAttribute('href', url);
 
-  appendChild(container, 'div', 'azad-iframe-worker-guid', guid);
+  appendChild(container, 'div', 'boxtrail-iframe-worker-guid', guid);
 
   // Q: Why not use the appendChild helper function as for the children above?
   // A: Because we'd lose control over when the embedded scripts start, and

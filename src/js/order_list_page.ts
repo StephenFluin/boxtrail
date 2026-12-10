@@ -702,7 +702,7 @@ type OrderHeaderPageData = {
 };
 
 function translateOrdersPage(
-  evt: request.AzadResponseEvent,
+  evt: request.BoxtrailResponseEvent,
   period: string,  // log description of the period we are fetching orders for.
 ): OrderHeaderPageData {
   try {
@@ -715,7 +715,7 @@ function translateOrdersPage(
 }
 
 function reallyTranslateOrdersPage(
-  evt: request.AzadResponseEvent,
+  evt: request.BoxtrailResponseEvent,
   period: string,  // log description of the period we are fetching orders for.
 ): OrderHeaderPageData {
   const xhr = evt.target as XMLHttpRequest;

@@ -4,7 +4,7 @@ import * as periods from '../../js/periods';
 import { testWithData } from '../private_data';
 
 function testOneGetYearsTarget(name: string) {
-  const filePath = `./src/tests/azad_test_data/get_years/${name}.html`;
+  const filePath = `./src/tests/boxtrail_test_data/get_years/${name}.html`;
 
   const html_text = fs.readFileSync(filePath, 'utf8');
   const doc = new jsdom.JSDOM(html_text).window.document;

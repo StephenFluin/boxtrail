@@ -11,7 +11,7 @@ export default tseslint.config(
             'docs/**',
             'src/generated/**',
             'src/grammar/.antlr/**',
-            'src/tests/azad_test_data/**',
+            'src/tests/boxtrail_test_data/**',
             'tmp/**',
         ],
     },

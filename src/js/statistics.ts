@@ -106,7 +106,7 @@ class CounterKey {
 export class Counters {
   static readonly _localStats: Counters = new Counters();
   static readonly _site: string = urls.getSite();
-  static readonly storageKey = 'Azad_StrategyStats_global';
+  static readonly storageKey = 'Boxtrail_StrategyStats_global';
 
   static readonly _gitHash: string = gitHash.hash().substr(0, 8)
     + (gitHash.isClean() ? '' : '*');

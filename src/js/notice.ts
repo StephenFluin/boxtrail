@@ -1,7 +1,7 @@
 /* Copyright(c) 2020 Philip Mulcahy. */
 
 function getBarContainer(doc: HTMLDocument): HTMLDivElement {
-    const id = 'azad_notification_bar_container';
+    const id = 'boxtrail_notification_bar_container';
     const c: HTMLElement|null = doc.getElementById(id);
     if (c) {
         return <HTMLDivElement>c;
@@ -17,7 +17,7 @@ export function showNotificationBar(msg: string, doc: HTMLDocument):void {
     const container = getBarContainer(doc);
     const bar: HTMLDivElement = doc.createElement('div');
     container.insertBefore(bar, container.firstElementChild);
-    bar.setAttribute('class', 'azad_notification_bar');
+    bar.setAttribute('class', 'boxtrail_notification_bar');
 
     const text: HTMLSpanElement = doc.createElement('span');
     bar.appendChild(text);

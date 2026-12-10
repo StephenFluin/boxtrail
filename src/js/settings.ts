@@ -4,10 +4,14 @@ import * as extraction from './extraction';
 
 "use strict";
 
-const EXTENSION_KEY = 'azad_settings';
+const EXTENSION_KEY = 'boxtrail_settings';
 
 function getSettings(entries: Record<string, unknown>): Record<string, unknown> {
-  const encoded_settings = entries[EXTENSION_KEY] as string;
+  const encoded_settings = entries[EXTENSION_KEY] as string | undefined;
+  if (encoded_settings === undefined) {
+    // Nothing saved yet: every setting is at its default.
+    return {};
+  }
   try{
     return JSON.parse(encoded_settings) as Record<string, unknown>;
   } catch (ex) {
@@ -23,7 +27,7 @@ function getElementsByKey(): Record<string, HTMLElement> {
   console.info('settings.getElementsByKey()');
   const key_to_elem: Record<string, HTMLElement> = {};
   const checkboxes = extraction.findMultipleNodeValues(
-    '//table[@id="azad_settings"]//input',
+    '//table[@id="boxtrail_settings"]//input',
     document.documentElement
   ).map( node => <HTMLElement>node );
   console.log('checkboxes: ', checkboxes);
@@ -77,9 +81,9 @@ async function setCheckboxElemClickHandlers(
 }
 
 export async function registerTableTypeRadioButtons() {
-  const SETTINGS_KEY = 'azad_table_type';
+  const SETTINGS_KEY = 'boxtrail_table_type';
   const radio_buttons = Array.from(
-    document.getElementsByClassName('azad_table_type'));
+    document.getElementsByClassName('boxtrail_table_type'));
 
   // Make sure that a table type is set.
   let initial_table_type = await getString(SETTINGS_KEY);
@@ -99,8 +103,8 @@ export async function registerTableTypeRadioButtons() {
   radio_buttons.forEach(
     (elem: Element) => {
       const id = elem.getAttribute('id');
-      console.log('for azad_table_type got', initial_table_type);
-      if ('azad_show_' + initial_table_type == id) {
+      console.log('for boxtrail_table_type got', initial_table_type);
+      if ('boxtrail_show_' + initial_table_type == id) {
         setChecked(elem as HTMLElement, true);
       }
     }
@@ -110,7 +114,7 @@ export async function registerTableTypeRadioButtons() {
     try {
       const clicked = evt.target as Element;
       const target_id = clicked.getAttribute('id');
-      const table_type = target_id!.replace('azad_show_', '');
+      const table_type = target_id!.replace('boxtrail_show_', '');
       await storeString(SETTINGS_KEY, table_type);
       if (table_type == 'shipments') {
         const show_shipment_info = await getBoolean('show_shipment_info');

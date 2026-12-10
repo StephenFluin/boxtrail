@@ -45,7 +45,7 @@ export function isPortOwnedByScrape(
 /*
  * Returns the ports of root (non-iframe) content pages in tab tabId, in key
  * order. background.ts keys content ports `${port.name}#${tabId}#${url}`, and
- * a root page's port name starts with 'azad_inject:'.
+ * a root page's port name starts with 'boxtrail_inject:'.
  */
 export function rootPortsInTab(
   contentPorts: Record<string, chrome.runtime.Port>,
@@ -56,7 +56,7 @@ export function rootPortsInTab(
   }
 
   return Object.keys(contentPorts)
-    .filter(k => k.startsWith('azad_inject:'))
+    .filter(k => k.startsWith('boxtrail_inject:'))
     .sort()
     .map(k => contentPorts[k])
     .filter(p => p.sender?.tab?.id === tabId);

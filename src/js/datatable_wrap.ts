@@ -22,12 +22,12 @@ function formatTotal(n: number): string {
 }
 
 export function init(cols: Promise<colspec.ColSpec[]>) {
-  datatable = new DataTable('#azad_order_table', {
+  datatable = new DataTable('#boxtrail_order_table', {
     'paging': true,
     'pageLength': 25,
     'lengthMenu': [10, 25, 50, 100, { label: 'All', value: -1 }],
     // Search and page size above the table, row count and paging below.
-    'dom': '<"azad_dt_top"fl>t<"azad_dt_bottom"ip>',
+    'dom': '<"boxtrail_dt_top"fl>t<"boxtrail_dt_bottom"ip>',
     'language': {
       'search': '',
       'searchPlaceholder': 'Filter rows',
@@ -68,12 +68,12 @@ export function init(cols: Promise<colspec.ColSpec[]>) {
             const page = formatTotal(col_spec.pageSum);
             footer.replaceChildren();
             const total = document.createElement('span');
-            total.className = 'azad_total';
+            total.className = 'boxtrail_total';
             total.textContent = all;
             footer.appendChild(total);
             if (page !== all) {
               const pageTotal = document.createElement('span');
-              pageTotal.className = 'azad_page_total';
+              pageTotal.className = 'boxtrail_page_total';
               pageTotal.textContent = `${page} on this page`;
               footer.appendChild(pageTotal);
             }
@@ -101,7 +101,7 @@ export function destroy() {
 // filter, in the current sort order (DataTables only keeps the visible page
 // in the document). For CSV export. null if the table isn't initialised.
 export function exportTable(): HTMLTableElement | null {
-  const source = document.getElementById('azad_order_table') as
+  const source = document.getElementById('boxtrail_order_table') as
     HTMLTableElement | null;
 
   if (!datatable || !source) {

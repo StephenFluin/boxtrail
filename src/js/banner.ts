@@ -21,20 +21,20 @@ export function addBanner(statusText?: string, fullPull = false): void {
   const parent = modal.statusSlot();
   console.log('Adding progress banner');
   const a = document.createElement('div');
-  a.setAttribute('class', 'azad_banner');
+  a.setAttribute('class', 'boxtrail_banner');
   a.setAttribute('role', 'status');
   a.innerHTML = `
 <h2></h2>
-<p class="azad_banner_hint"></p>
-<p class="azad_banner_status"></p>
-<div class="azad_banner_progress"></div>
-<div class="azad_banner_breakdown"></div>
+<p class="boxtrail_banner_hint"></p>
+<p class="boxtrail_banner_status"></p>
+<div class="boxtrail_banner_progress"></div>
+<div class="boxtrail_banner_breakdown"></div>
   `;
 
   a.querySelector('h2')!.textContent = fullPull
     ? 'Exporting your full order history'
     : 'Building your order report';
-  a.querySelector('.azad_banner_hint')!.textContent =
+  a.querySelector('.boxtrail_banner_hint')!.textContent =
     fullPull ? FULL_PULL_HINT : HINT;
 
   parent.insertBefore(a, parent.firstChild);
@@ -45,12 +45,12 @@ export function addBanner(statusText?: string, fullPull = false): void {
 
 // Where the progress bar goes: under the status line, above the breakdown.
 export function progressSlot(): HTMLElement {
-  return document.body.querySelector('.azad_banner_progress') ??
+  return document.body.querySelector('.boxtrail_banner_progress') ??
     modal.statusSlot();
 }
 
 export function updateBannerStatus(statusText: string): void {
-  const statusElem = document.body.querySelector('.azad_banner_status');
+  const statusElem = document.body.querySelector('.boxtrail_banner_status');
   if (statusElem !== null) {
     statusElem.textContent = statusText;
   }
@@ -58,7 +58,7 @@ export function updateBannerStatus(statusText: string): void {
 
 // Shows where the report's requests are going, one row per kind of page.
 export function updateBreakdown(rows: request_log.Row[]): void {
-  const elem = document.body.querySelector('.azad_banner_breakdown');
+  const elem = document.body.querySelector('.boxtrail_banner_breakdown');
   if (elem === null) {
     return;
   }
@@ -94,7 +94,7 @@ export function updateBreakdown(rows: request_log.Row[]): void {
   }
 
   const note = document.createElement('p');
-  note.className = 'azad_banner_breakdown_note';
+  note.className = 'boxtrail_banner_breakdown_note';
   note.textContent =
     'Each order needs its own detail page, and usually a payment page and ' +
     'a tracking page per package, so a year of orders can mean several ' +
@@ -109,15 +109,15 @@ export function updateBreakdown(rows: request_log.Row[]): void {
 // the modal, since nothing else will.
 export function finishBanner(statusText: string): void {
   updateBannerStatus(statusText);
-  const elem = document.body.querySelector('.azad_banner');
-  if (elem === null || elem.querySelector('.azad_banner_close')) {
+  const elem = document.body.querySelector('.boxtrail_banner');
+  if (elem === null || elem.querySelector('.boxtrail_banner_close')) {
     return;
   }
-  const hint = elem.querySelector('.azad_banner_hint');
+  const hint = elem.querySelector('.boxtrail_banner_hint');
   hint?.remove();
   const close = document.createElement('button');
   close.type = 'button';
-  close.className = 'azad_default_button azad_banner_close';
+  close.className = 'boxtrail_default_button boxtrail_banner_close';
   close.textContent = 'Close';
   close.addEventListener('click', removeBanner);
   elem.appendChild(close);
@@ -127,7 +127,7 @@ export function finishBanner(statusText: string): void {
 // Removes the banner and its progress bar, and closes the modal unless
 // worker iframes are still running in it.
 export function removeBanner(): void {
-  document.body.querySelectorAll('.azad_banner, .azad_progress_bar')
+  document.body.querySelectorAll('.boxtrail_banner, .boxtrail_progress_bar')
     .forEach(elem => elem.remove());
   modal.removeIfEmpty();
 }

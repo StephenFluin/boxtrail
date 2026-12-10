@@ -86,32 +86,32 @@ export function registerCacheListenerInBackgroundPage(targetStore?: Store) {
       };
 
       switch(request.action) {
-        case 'azad-cache-get':
+        case 'boxtrail-cache-get':
           store.get(request.key).then(
             value => {
               replyOk(value);
               console.debug(
-                'azad-cache-get responding to', request.key, 'with', value);
+                'boxtrail-cache-get responding to', request.key, 'with', value);
             },
-            err => replyErr('azad-cache-get', err),
+            err => replyErr('boxtrail-cache-get', err),
           );
           return true;
-        case 'azad-cache-getkeys':
+        case 'boxtrail-cache-getkeys':
           store.keys().then(
             keys => replyOk(keys),
-            err => replyErr('azad-cache-getkeys', err),
+            err => replyErr('boxtrail-cache-getkeys', err),
           );
           return true;
-        case 'azad-cache-set':
+        case 'boxtrail-cache-set':
           store.set(request.key, request.value).then(
             response => replyOk(response),
-            err => replyErr('azad-cache-set', err),
+            err => replyErr('boxtrail-cache-set', err),
           );
           return true;
-        case 'azad-cache-remove':
+        case 'boxtrail-cache-remove':
           store.remove(request.key).then(
             response => replyOk(response),
-            err => replyErr('azad-cache-remove', err),
+            err => replyErr('boxtrail-cache-remove', err),
           );
           return true;
         default:
@@ -156,7 +156,7 @@ function CreateRealStoreProxy(): Store {
   return {
     get: async function(key: string): Promise<unknown> {
       const response = await sendProxyMessage<unknown>({
-        action: 'azad-cache-get',
+        action: 'boxtrail-cache-get',
         key: key,
       });
       console.debug('RealStoreProxy get', key, 'got', response);
@@ -164,19 +164,19 @@ function CreateRealStoreProxy(): Store {
     },
     keys: async function(): Promise<string[]> {
       return sendProxyMessage<string[]>({
-        action: 'azad-cache-getkeys',
+        action: 'boxtrail-cache-getkeys',
       });
     },
     set: async function(key: string, value: unknown): Promise<void> {
       await sendProxyMessage<void>({
-        action: 'azad-cache-set',
+        action: 'boxtrail-cache-set',
         key: key,
         value: value,
       });
     },
     remove: async function(key: string): Promise<void> {
       await sendProxyMessage<void>({
-        action: 'azad-cache-remove',
+        action: 'boxtrail-cache-remove',
         key: key,
       });
     },
@@ -301,26 +301,49 @@ interface PackedCacheEntry {
   value: string;
 }
 
-const CACHE_KEY_PREFIX = 'AZAD_';
+const CACHE_KEY_PREFIX = 'BOXTRAIL_';
 
 // Bump this whenever a change makes existing cache entries wrong (new
 // fields, different parsing, a changed key format). Cached data survives
 // extension and Chrome updates otherwise.
 // 2: cache keys drop Amazon's click-tracking parts of URLs.
-export const CACHE_SCHEMA_VERSION = 2;
+// 3: storage keys renamed.
+export const CACHE_SCHEMA_VERSION = 3;
 const CACHE_SCHEMA_VERSION_KEY = 'cache_schema_version';
 
 // Clears the caches if they were written by a different cache schema
-// version. Returns true if it cleared them.
+// version, along with anything else in storage that current code doesn't
+// own (left under key names from older versions). Returns true if it
+// cleared them.
 export async function clearCachesIfSchemaChanged(): Promise<boolean> {
   const stored = await chrome.storage.local.get(CACHE_SCHEMA_VERSION_KEY);
   if (stored[CACHE_SCHEMA_VERSION_KEY] === CACHE_SCHEMA_VERSION) {
     return false;
   }
   await clearAllCachesInBackground();
+  await removeUnownedKeys(chrome.storage.local);
+  await removeUnownedKeys(chrome.storage.sync);
   await chrome.storage.local.set(
     {[CACHE_SCHEMA_VERSION_KEY]: CACHE_SCHEMA_VERSION});
   return true;
+}
+
+// Every key current code writes starts with the extension's name.
+async function removeUnownedKeys(
+  area: chrome.storage.StorageArea | undefined,
+): Promise<void> {
+  if (!area) {
+    return;
+  }
+  try {
+    const keys = Object.keys(await area.get(null));
+    const unowned = keys.filter(k => !k.toLowerCase().startsWith('boxtrail'));
+    if (unowned.length) {
+      await area.remove(unowned);
+    }
+  } catch (ex) {
+    console.warn('could not remove leftover storage keys', ex);
+  }
 }
 
 export async function clearAllCachesInBackground(

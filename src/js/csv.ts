@@ -42,7 +42,7 @@ function make_csv_string(
           | undefined
           | null
           | string = cells[j];
-        if (x?.getAttribute('class')?.search('azad_numeric_no') == -1) {
+        if (x?.getAttribute('class')?.search('boxtrail_numeric_no') == -1) {
           x = x?.textContent?.replace(
             new RegExp(`^${util.currencyRegex().source} *`), ''
           );
@@ -61,7 +61,7 @@ function make_csv_string(
       let x: string = '';
       let y = true;
       for (let j = 0; j < cells.length; ++j) {
-        if (cells[j]?.getAttribute('class')?.search('azad_numeric_no') == -1) {
+        if (cells[j]?.getAttribute('class')?.search('boxtrail_numeric_no') == -1) {
           x = '=SUBTOTAL(109,{COL}2:{COL}{LAST})';
         } else {
           if (y) {

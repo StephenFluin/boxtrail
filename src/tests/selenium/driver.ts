@@ -83,7 +83,7 @@ export async function initDriver(): Promise<SeleniumContext> {
     await driver.wait(async () => {
       try {
         const htmlElem = await driver.findElement(By.tagName('html'));
-        extensionId = (await htmlElem.getAttribute('data-azad-extension-id')) || '';
+        extensionId = (await htmlElem.getAttribute('data-boxtrail-extension-id')) || '';
         if (extensionId === '') {
           await driver.navigate().refresh();
           await driver.sleep(1500);

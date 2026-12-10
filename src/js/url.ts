@@ -4,7 +4,7 @@
 
 export function getSite(): string {
   if ( typeof( window ) === 'undefined' ) {
-    return 'www.azadexample.com';
+    return 'www.boxtrailexample.com';
   }
 
   const href = window.location.href;
@@ -12,8 +12,11 @@ export function getSite(): string {
   const executed = regex.exec(href);
 
   if (!executed || executed.length < 1) {
-    console.error('didn\'t get a match for site from: ' + href);
-    return 'www.azadexample.com';
+    // Expected on Boxtrail's own pages, such as the popup.
+    if (!href.startsWith('chrome-extension://')) {
+      console.warn('didn\'t get a match for site from: ' + href);
+    }
+    return 'www.boxtrailexample.com';
   }
 
   const stem = executed[1];

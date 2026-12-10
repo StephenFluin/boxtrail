@@ -1,6 +1,6 @@
 /* Copyright(c) 2025 Philip Mulcahy. */
 
-const WORKER_TYPE = 'azad-iframe-worker';
+const WORKER_TYPE = 'boxtrail-iframe-worker';
 const NAME_SEPARATOR = ':';
 
 export interface WorkerNameParts {
@@ -46,8 +46,8 @@ export function getPageType(): string {
   const iw = isWorker();
 
   return iw ?
-    'azad_iframe_worker' :
-    'azad_inject';
+    'boxtrail_iframe_worker' :
+    'boxtrail_inject';
 }
 
 export function isSignInPage(url: string): boolean {

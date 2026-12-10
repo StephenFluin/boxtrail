@@ -1,7 +1,7 @@
 /* Copyright(c) 2019-2021 Philip Mulcahy. */
 
-import * as azad_item from '../../js/item';
-import * as azad_order from '../../js/order';
+import * as boxtrail_item from '../../js/item';
+import * as boxtrail_order from '../../js/order';
 import * as statistics from '../../js/statistics';
 import {dateToDateIsoString} from '../../js/date';
 import * as order_data from '../fake_order';
@@ -15,7 +15,7 @@ interface ITestResult {
   defects: string[];
 }
 
-function canonicalItemKey(item: azad_item.IItem): string {
+function canonicalItemKey(item: boxtrail_item.IItem): string {
   const sorted: Record<string, unknown> = {};
   const record = item as unknown as Record<string, unknown>;
   Object.keys(record).sort().forEach(k => {
@@ -25,11 +25,11 @@ function canonicalItemKey(item: azad_item.IItem): string {
 }
 
 function diffItemLists(
-  expected: azad_item.IItem[],
-  actual: azad_item.IItem[],
-): { missing: azad_item.IItem[]; unexpected: azad_item.IItem[] } {
-  const expectedCounts = new Map<string, { item: azad_item.IItem; count: number }>();
-  const actualCounts = new Map<string, { item: azad_item.IItem; count: number }>();
+  expected: boxtrail_item.IItem[],
+  actual: boxtrail_item.IItem[],
+): { missing: boxtrail_item.IItem[]; unexpected: boxtrail_item.IItem[] } {
+  const expectedCounts = new Map<string, { item: boxtrail_item.IItem; count: number }>();
+  const actualCounts = new Map<string, { item: boxtrail_item.IItem; count: number }>();
 
   for (const item of expected) {
     const key = canonicalItemKey(item);
@@ -51,7 +51,7 @@ function diffItemLists(
     }
   }
 
-  const missing: azad_item.IItem[] = [];
+  const missing: boxtrail_item.IItem[] = [];
   for (const [key, { item, count }] of expectedCounts) {
     const actualCount = actualCounts.get(key)?.count ?? 0;
     for (let i = actualCount; i < count; i += 1) {
@@ -59,7 +59,7 @@ function diffItemLists(
     }
   }
 
-  const unexpected: azad_item.IItem[] = [];
+  const unexpected: boxtrail_item.IItem[] = [];
   for (const [key, { item, count }] of actualCounts) {
     const expectedCount = expectedCounts.get(key)?.count ?? 0;
     for (let i = expectedCount; i < count; i += 1) {
@@ -92,7 +92,7 @@ async function testOneOrderTarget(
 
   console.log('testing:', target.site, target.order_id);
 
-  const maybe_order: azad_order.IOrder | null = order_data.orderFromTestData(
+  const maybe_order: boxtrail_order.IOrder | null = order_data.orderFromTestData(
     target.order_id,
     target.scrape_date,
     target.site
@@ -102,10 +102,10 @@ async function testOneOrderTarget(
     return Promise.reject('could not create order');
   }
 
-  const order = maybe_order as azad_order.IOrder;
+  const order = maybe_order as boxtrail_order.IOrder;
 
   // 2023-07 reinstate legacy items property.
-  (order as unknown as Record<string, unknown>)['items'] = () => azad_order.get_legacy_items(order);
+  (order as unknown as Record<string, unknown>)['items'] = () => boxtrail_order.get_legacy_items(order);
 
   const expected = order_data.expectedFromTestData(
     target.order_id,
@@ -133,8 +133,8 @@ async function testOneOrderTarget(
 
       if ( key == 'item_list' ) {
         const strip_uninteresting_fields = (
-          item_list: azad_item.IItem[]
-        ): azad_item.IItem[] => {
+          item_list: boxtrail_item.IItem[]
+        ): boxtrail_item.IItem[] => {
           item_list.forEach( item => {
             [
               'order_date', 'order_id', 'order_detail_url', 'order_header'
@@ -146,11 +146,11 @@ async function testOneOrderTarget(
         };
 
         const expected_items = strip_uninteresting_fields(
-          expected_value as azad_item.IItem[]
+          expected_value as boxtrail_item.IItem[]
         );
 
         const actual_items = strip_uninteresting_fields(
-          actual_value as azad_item.IItem[]
+          actual_value as boxtrail_item.IItem[]
         );
 
         const diff = diffItemLists(expected_items, actual_items);
@@ -167,7 +167,7 @@ async function testOneOrderTarget(
         return;
       }
       if ( key == 'shipments' ) {
-        type ShipmentLike = { items: azad_item.IItem[] };
+        type ShipmentLike = { items: boxtrail_item.IItem[] };
         const normalizeShipments = (shipments: ShipmentLike[]) => {
           shipments.forEach( shipment => {
             shipment.items.forEach( item => {

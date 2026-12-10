@@ -49,7 +49,7 @@ export async function extractDetailPromise(
   }
 
   async function event_converter(
-    evt: req.AzadResponseEvent
+    evt: req.BoxtrailResponseEvent
   ): Promise<IOrderDetailsAndItems> {
     const doc = util.parseStringToDOM( evt.target.responseText );
     const url = evt.target.responseURL;

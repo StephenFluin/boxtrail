@@ -80,7 +80,7 @@ describe('can read some transactions', () => {
   testWithData(
     'philipmulcahy_I', () => {
       const transactions = scrapePageOfTransactionsFromCannedHtml(
-        './src/tests/azad_test_data/transactions/philipmulcahy/2025-06-08.html');
+        './src/tests/boxtrail_test_data/transactions/philipmulcahy/2025-06-08.html');
 
       expect(transactions.length).toEqual(20);
   });
@@ -88,7 +88,7 @@ describe('can read some transactions', () => {
   testWithData(
     'philipmulcahy_II', () => {
       const transactions = scrapePageOfTransactionsFromCannedHtml(
-        './src/tests/azad_test_data/transactions/philipmulcahy/2025-11-10.html');
+        './src/tests/boxtrail_test_data/transactions/philipmulcahy/2025-11-10.html');
 
       expect(transactions.length).toEqual(39);
   });
@@ -96,7 +96,7 @@ describe('can read some transactions', () => {
   testWithData(
     'benhbell', () => {
       const transactions = scrapePageOfTransactionsFromCannedHtml(
-        './src/tests/azad_test_data/transactions/benhbell/2025-08-07.html');
+        './src/tests/boxtrail_test_data/transactions/benhbell/2025-08-07.html');
 
       expect(transactions.length).toEqual(20);
   });
@@ -104,7 +104,7 @@ describe('can read some transactions', () => {
   testWithData(
     'benro', () => {
       const transactions = scrapePageOfTransactionsFromCannedHtml(
-        './src/tests/azad_test_data/transactions/benro/2025-12-29.html');
+        './src/tests/boxtrail_test_data/transactions/benro/2025-12-29.html');
 
       expect(transactions.length).toEqual(16);
   });
@@ -112,7 +112,7 @@ describe('can read some transactions', () => {
   testWithData(
     'DReffects', () => {
       const transactions = scrapePageOfTransactionsFromCannedHtml(
-        './src/tests/azad_test_data/transactions/DReffects/2025-06-08.html');
+        './src/tests/boxtrail_test_data/transactions/DReffects/2025-06-08.html');
 
       expect(transactions.length).toEqual(40);
   });
@@ -120,7 +120,7 @@ describe('can read some transactions', () => {
   testWithData(
     'cmulcahy', () => {
       const transactions = scrapePageOfTransactionsFromCannedHtml(
-        './src/tests/azad_test_data/transactions/cmulcahy/2025-06-09.html');
+        './src/tests/boxtrail_test_data/transactions/cmulcahy/2025-06-09.html');
 
       expect(transactions.length).toEqual(20);
   });
@@ -128,7 +128,7 @@ describe('can read some transactions', () => {
   testWithData(
     'Siddhant-k', () => {
       const transactions = scrapePageOfTransactionsFromCannedHtml(
-        './src/tests/azad_test_data/transactions/Siddhant-k/2025-08-26.html');
+        './src/tests/boxtrail_test_data/transactions/Siddhant-k/2025-08-26.html');
 
       expect(transactions.length).toEqual(20);
   });
@@ -158,31 +158,31 @@ describe (
     testWithData(
       'transaction amazon.de',
       () => scrapeAndVerify(
-        './src/tests/azad_test_data/transactions/DReffects/2025-06-08')
+        './src/tests/boxtrail_test_data/transactions/DReffects/2025-06-08')
     );
 
     testWithData(
       'transaction amazon.co.uk pmulcahy I.',
       () => scrapeAndVerify(
-        './src/tests/azad_test_data/transactions/philipmulcahy/2025-06-08')
+        './src/tests/boxtrail_test_data/transactions/philipmulcahy/2025-06-08')
     );
 
     testWithData(
       'transaction amazon.co.uk pmulcahy II.',
       () => scrapeAndVerify(
-        './src/tests/azad_test_data/transactions/philipmulcahy/2025-11-10')
+        './src/tests/boxtrail_test_data/transactions/philipmulcahy/2025-11-10')
     );
 
     testWithData(
       'transaction amazon.co.uk cmulcahy',
       () => scrapeAndVerify(
-        './src/tests/azad_test_data/transactions/cmulcahy/2025-06-09')
+        './src/tests/boxtrail_test_data/transactions/cmulcahy/2025-06-09')
     );
 
     testWithData(
       'transaction amazon.ca Siddhant-k',
       () => scrapeAndVerify(
-        './src/tests/azad_test_data/transactions/Siddhant-k/2025-08-26')
+        './src/tests/boxtrail_test_data/transactions/Siddhant-k/2025-08-26')
     );
   }
 );
@@ -195,7 +195,7 @@ describe (
       'benro 2025-12-29 (.com first known example)',
       () => {
         const html: string = fs.readFileSync(
-          './src/tests/azad_test_data/transactions/benro/2025-12-29.html',
+          './src/tests/boxtrail_test_data/transactions/benro/2025-12-29.html',
           'utf8'
         );
 

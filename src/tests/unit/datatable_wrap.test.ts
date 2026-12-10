@@ -10,7 +10,7 @@ function buildTable(rowCount: number): void {
   ).join('');
 
   document.body.innerHTML = `
-    <table id="azad_order_table">
+    <table id="boxtrail_order_table">
       <thead><tr><th>id</th><th>total</th></tr></thead>
       <tbody>${rows}</tbody>
       <tfoot><tr><td></td><td></td></tr></tfoot>
@@ -30,23 +30,23 @@ describe('datatable_wrap', () => {
     wrap.init(Promise.resolve(cols));
     await new Promise(resolve => setTimeout(resolve, 0));
 
-    const table = document.getElementById('azad_order_table') as HTMLTableElement;
+    const table = document.getElementById('boxtrail_order_table') as HTMLTableElement;
 
     // 25 of the 30 rows on the first page.
     expect(table.tBodies[0].rows.length).toBe(25);
 
     // Our layout wrappers, with the filter box and page-size menu in the top one.
-    const top = document.querySelector('.azad_dt_top');
+    const top = document.querySelector('.boxtrail_dt_top');
     expect(top).not.toBeNull();
     expect(top!.querySelector('input')?.getAttribute('placeholder')).toBe('Filter rows');
     const sizes = [...top!.querySelectorAll('select option')].map(o => o.textContent);
     expect(sizes).toEqual(['10', '25', '50', '100', 'All']);
-    expect(document.querySelector('.azad_dt_bottom')?.textContent).toContain('1–25 of 30 rows');
+    expect(document.querySelector('.boxtrail_dt_bottom')?.textContent).toContain('1–25 of 30 rows');
 
     // Column total over all rows (sum of 1.50..30.50 = 480), and this page's.
     const footer = table.tFoot!.rows[0].cells[1];
-    expect(footer.querySelector('.azad_total')?.textContent).toBe('480.00');
-    expect(footer.querySelector('.azad_page_total')?.textContent).toContain('on this page');
+    expect(footer.querySelector('.boxtrail_total')?.textContent).toBe('480.00');
+    expect(footer.querySelector('.boxtrail_page_total')?.textContent).toContain('on this page');
 
     // The export holds every row, not only the visible page.
     const exported = wrap.exportTable();
@@ -63,6 +63,6 @@ describe('datatable_wrap', () => {
 
     wrap.invalidate();
     wrap.destroy();
-    expect(document.querySelector('.azad_dt_top')).toBeNull();
+    expect(document.querySelector('.boxtrail_dt_top')).toBeNull();
   });
 });

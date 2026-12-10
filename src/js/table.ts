@@ -1,8 +1,8 @@
 /* Copyright(c) 2016-2024 Philip Mulcahy. */
 
 import $ from 'jquery';
-import * as azad_entity from './entity';
-import * as azad_order from './order';
+import * as boxtrail_entity from './entity';
+import * as boxtrail_order from './order';
 import * as banner from './banner';
 import * as order_util from './order_util';
 import * as colspec from './colspec';
@@ -25,7 +25,7 @@ import * as util from './util';
 // and instead build a TableSettings class that can be passed around.
 // e.g. less spooky action at a distance.
 
-const order_map: Record<string, azad_order.IOrder> = {};
+const order_map: Record<string, boxtrail_order.IOrder> = {};
 let progress_indicator: progress_bar.IProgressIndicator|null = null;
 const LEADING_CURRENCY_REGEX = new RegExp(`^${util.currencyRegex().source} *`);
 
@@ -33,7 +33,7 @@ const LEADING_CURRENCY_REGEX = new RegExp(`^${util.currencyRegex().source} *`);
 // - zero currency strings (e.g. "$0.00", "€0,00") -> 0
 // - '' (and falsy values loosely equal to '', such as 0) -> ''
 // - null / undefined / NaN -> 0
-export function normalizeCellValue(x: azad_entity.Value): azad_entity.Value {
+export function normalizeCellValue(x: boxtrail_entity.Value): boxtrail_entity.Value {
   if (!x) {
     return x == '' ? '' : 0;
   }
@@ -48,7 +48,7 @@ export function normalizeCellValue(x: azad_entity.Value): azad_entity.Value {
 
 function appendCell(
   tr: HTMLTableRowElement,
-  entity: azad_entity.IEntity,
+  entity: boxtrail_entity.IEntity,
   col_spec: colspec.ColSpec,
   shouldRender: () => boolean = () => true,
 ): Promise<void> {
@@ -68,11 +68,11 @@ function appendCell(
           throw(msg);
         }
 
-        const field: azad_entity.Field = azad_entity.field_from_entity(
+        const field: boxtrail_entity.Field = boxtrail_entity.field_from_entity(
           entity,
           <string>field_name);
 
-        const value_promise: Promise<azad_entity.Value> = (
+        const value_promise: Promise<boxtrail_entity.Value> = (
           typeof(field) === 'function'
         ) ?
           field.bind(entity)() :
@@ -91,18 +91,18 @@ function appendCell(
 
   td.setAttribute(
     'class', td.getAttribute('class') + ' ' +
-    'azad_col_' + col_spec.field_name + ' ' +
-    'azad_numeric_' + (col_spec.is_numeric ? 'yes' : 'no' ) + ' ');
+    'boxtrail_col_' + col_spec.field_name + ' ' +
+    'boxtrail_numeric_' + (col_spec.is_numeric ? 'yes' : 'no' ) + ' ');
 
   if (col_spec.help) {
     td.setAttribute(
       'class',
-      td.getAttribute('class') + ' azad_elem_has_help');
+      td.getAttribute('class') + ' boxtrail_elem_has_help');
     td.setAttribute('title', col_spec.help);
   }
 
   if (col_spec.hide_in_browser) {
-    td.setAttribute( 'class', td.getAttribute('class') + ' azad_hidden');
+    td.setAttribute( 'class', td.getAttribute('class') + ' boxtrail_hidden');
   }
 
   return value_written_promise;
@@ -110,7 +110,7 @@ function appendCell(
 
 function appendEntityRow(
   table: HTMLElement,
-  entity: azad_entity.IEntity,
+  entity: boxtrail_entity.IEntity,
   cols: Promise<colspec.ColSpec[]>,
   shouldRender: () => boolean = () => true,
 ): Promise<Promise<null|void>[]> {
@@ -126,7 +126,7 @@ function appendEntityRow(
 
 async function addItemTable(
   doc: HTMLDocument,
-  orders: azad_order.IOrder[],
+  orders: boxtrail_order.IOrder[],
   cols: Promise<colspec.ColSpec[]>,
   shouldRender: () => boolean = () => true,
 ): Promise<HTMLTableElement | undefined> {
@@ -139,7 +139,7 @@ async function addItemTable(
 
 async function addShipmentsTable(
   doc: HTMLDocument,
-  orders: azad_order.IOrder[],
+  orders: boxtrail_order.IOrder[],
   cols: Promise<colspec.ColSpec[]>,
   shouldRender: () => boolean = () => true,
 ): Promise<HTMLTableElement | undefined> {
@@ -154,7 +154,7 @@ async function addShipmentsTable(
 
 async function addTable(
     doc: HTMLDocument,
-    entities: azad_entity.IEntity[],
+    entities: boxtrail_entity.IEntity[],
     cols: Promise<colspec.ColSpec[]>,
     shouldRender: () => boolean = () => true,
 ): Promise<HTMLTableElement | undefined> {
@@ -171,10 +171,10 @@ async function addTable(
   ) {
     const th = row.ownerDocument!.createElement('th');
     th.setAttribute(
-      'class', 'azad_thClass azad_numeric_' + (numeric ? 'yes' : 'no'));
+      'class', 'boxtrail_thClass boxtrail_numeric_' + (numeric ? 'yes' : 'no'));
 
     if (hidden) {
-      th.setAttribute('class', th.getAttribute('class') + ' azad_hidden');
+      th.setAttribute('class', th.getAttribute('class') + ' boxtrail_hidden');
     }
 
     row.appendChild(th);
@@ -182,7 +182,7 @@ async function addTable(
 
     if( help ) {
       th.setAttribute(
-        'class', th.getAttribute('class') + ' azad_th_has_help ');
+        'class', th.getAttribute('class') + ' boxtrail_th_has_help ');
         th.setAttribute('title', help);
     }
 
@@ -191,7 +191,7 @@ async function addTable(
 
   // remove any old table
   let table: HTMLTableElement = <HTMLTableElement>doc.querySelector(
-    '[id="azad_order_table"]'
+    '[id="boxtrail_order_table"]'
   );
 
   if ( table !== null ) {
@@ -203,31 +203,31 @@ async function addTable(
   console.log('adding table');
   table = <HTMLTableElement>doc.createElement('table');
   const container =
-    doc.querySelector('#azad_report .azad_report_body') ?? doc.body;
+    doc.querySelector('#boxtrail_report .boxtrail_report_body') ?? doc.body;
   const card = doc.createElement('div');
-  card.className = 'azad_table_card';
+  card.className = 'boxtrail_table_card';
   card.appendChild(table);
   container.appendChild(card);
   console.log('added table');
-  table.setAttribute('id', 'azad_order_table');
+  table.setAttribute('id', 'boxtrail_order_table');
 
   table.setAttribute(
-  'class', 'azad_table stripe compact hover order-column');
+  'class', 'boxtrail_table stripe compact hover order-column');
 
   const thead = doc.createElement('thead');
-  thead.setAttribute('id', 'azad_order_table_head');
+  thead.setAttribute('id', 'boxtrail_order_table_head');
   table.appendChild(thead);
 
   const hr = doc.createElement('tr');
-  hr.setAttribute('id', 'azad_order_table_hr');
+  hr.setAttribute('id', 'boxtrail_order_table_hr');
   thead.appendChild(hr);
 
   const tfoot = doc.createElement('tfoot');
-  tfoot.setAttribute('id', 'azad_order_table_foot');
+  tfoot.setAttribute('id', 'boxtrail_order_table_foot');
   table.appendChild(tfoot);
 
   const fr = doc.createElement('tr');
-  fr.setAttribute('id', 'azad_order_table_fr');
+  fr.setAttribute('id', 'boxtrail_order_table_fr');
   tfoot.appendChild(fr);
 
   const actual_cols = await cols;
@@ -300,7 +300,7 @@ export function prepareForScrape(
 }
 
 async function reallyDisplay(
-  entities: azad_entity.IEntity[],
+  entities: boxtrail_entity.IEntity[],
   tableType: string,
   shouldRender: () => boolean = () => true,
   autoExport = false,
@@ -324,7 +324,7 @@ async function reallyDisplay(
 
   if (tableType !== 'transactions') {
     addProgressBar();
-    const orders = entities as azad_order.IOrder[];
+    const orders = entities as boxtrail_order.IOrder[];
     orders.forEach( order => {
       order.id().then(
         id => { order_map[id] = order; },
@@ -341,9 +341,9 @@ async function reallyDisplay(
 
   let table_promise: Promise<HTMLTableElement | undefined>;
   if (tableType === 'items') {
-    table_promise = addItemTable(document, entities as azad_order.IOrder[], cols, shouldRender);
+    table_promise = addItemTable(document, entities as boxtrail_order.IOrder[], cols, shouldRender);
   } else if (tableType === 'shipments') {
-    table_promise = addShipmentsTable(document, entities as azad_order.IOrder[], cols, shouldRender);
+    table_promise = addShipmentsTable(document, entities as boxtrail_order.IOrder[], cols, shouldRender);
   } else {
     table_promise = addTable(document, entities, cols, shouldRender);
   }
@@ -395,7 +395,7 @@ function addProgressBar(): void {
 // sort, not just the visible page.
 async function downloadCsv(tableType: string): Promise<void> {
   const table = datatable_wrap.exportTable() ??
-    document.getElementById('azad_order_table') as HTMLTableElement | null;
+    document.getElementById('boxtrail_order_table') as HTMLTableElement | null;
 
   if (!table) {
     return;
@@ -412,12 +412,12 @@ function addCsvButton(tableType: string): void {
   util.addButton(
     'Download CSV',
     () => downloadCsv(tableType),
-    'azad_table_button'
+    'boxtrail_table_button'
   );
 }
 
 export async function display(
-  entities_promise: Promise<azad_entity.IEntity[]>,
+  entities_promise: Promise<boxtrail_entity.IEntity[]>,
   tableType: string,
   shouldRender: () => boolean = () => true,
   // Download the CSV as soon as the table is ready (full history export).
@@ -452,7 +452,7 @@ export function dumpOrderDiagnostics(
   const utc_today = new Date().toISOString().substr(0,10);
   const file_name = order_id + '_' + utc_today + '.json';
 
-  azad_order.assembleDiagnostics(order, getScheduler).then(
+  boxtrail_order.assembleDiagnostics(order, getScheduler).then(
     async diagnostics => {
       try {
         const previous = await stats.Counters.load();

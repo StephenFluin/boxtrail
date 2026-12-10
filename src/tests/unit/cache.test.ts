@@ -70,13 +70,13 @@ describe('cache operations', () => {
     expect(other_child_parent!.a).toEqual('A');
   });
 
-  test('clearAllCachesInBackground clears only AZAD_ keys', async () => {
+  test('clearAllCachesInBackground clears only BOXTRAIL_ keys', async () => {
     const backing = new Map<string, unknown>([
-      ['AZAD_REQUESTSCHEDULER_k1', 'v1'],
-      ['AZAD_TRANSACTIONS_k2', 'v2'],
-      ['AZAD_PERIODS_k3', 'v3'],
-      ['Azad_StrategyStats_global', 'keep-stats'],
-      ['azad_table_type', 'orders'],
+      ['BOXTRAIL_REQUESTSCHEDULER_k1', 'v1'],
+      ['BOXTRAIL_TRANSACTIONS_k2', 'v2'],
+      ['BOXTRAIL_PERIODS_k3', 'v3'],
+      ['Boxtrail_StrategyStats_global', 'keep-stats'],
+      ['boxtrail_table_type', 'orders'],
     ]);
 
     const mockStore = {
@@ -89,8 +89,8 @@ describe('cache operations', () => {
     const removed = await cachestuff.clearAllCachesInBackground(mockStore);
     expect(removed).toBe(3);
     expect([...backing.keys()].sort()).toEqual([
-      'Azad_StrategyStats_global',
-      'azad_table_type',
+      'Boxtrail_StrategyStats_global',
+      'boxtrail_table_type',
     ]);
   });
 
@@ -134,7 +134,7 @@ describe('cache operations', () => {
       // Successful get returns { ok: true, value }.
       const okResp = await new Promise<unknown>((resolve) => {
         const keepOpen = capturedListener!(
-          { action: 'azad-cache-get', key: 'good' },
+          { action: 'boxtrail-cache-get', key: 'good' },
           {},
           resolve,
         );
@@ -145,7 +145,7 @@ describe('cache operations', () => {
       // Failed set returns { ok: false, error } instead of silently dropping responseCallback.
       const errResp = await new Promise<{ ok: boolean; error?: string }>((resolve) => {
         const keepOpen = capturedListener!(
-          { action: 'azad-cache-set', key: 'k', value: 'v' },
+          { action: 'boxtrail-cache-set', key: 'k', value: 'v' },
           {},
           (r) => resolve(r as { ok: boolean; error?: string }),
         );

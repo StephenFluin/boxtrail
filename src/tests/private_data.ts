@@ -7,7 +7,7 @@
 
 import * as fs from 'fs';
 
-export const PRIVATE_DATA_DIR = './src/tests/azad_test_data';
+export const PRIVATE_DATA_DIR = './src/tests/boxtrail_test_data';
 
 export const hasPrivateData: boolean = fs.existsSync(PRIVATE_DATA_DIR);
 

@@ -35,7 +35,7 @@ async function initialiseBackgroundPort(): Promise<void> {
   const portUID: string = crypto.randomUUID();
   const pgType = pageType.getPageType();
   const portName = `${pgType}:${portUID}`;
-  console.log(`AZAD_DIAGNOSTICS: initialiseBackgroundPort creating new port ${portName}`);
+  console.log(`initialiseBackgroundPort creating new port ${portName}`);
   background_port = chrome.runtime.connect({name: portName});
 
   for (const listener of messageListeners) {
@@ -49,7 +49,9 @@ async function initialiseBackgroundPort(): Promise<void> {
   const keepaliveIntervalId = setInterval(sendOneKeepalive, 10_000);
 
   background_port.onDisconnect.addListener( _port => {
-    console.warn(`AZAD_DIAGNOSTICS: background port disconnected ${pgType} ${portName}`);
+    // Routine: the service worker restarted or the extension was reloaded.
+    // getBackgroundPort() reconnects on next use.
+    console.info(`background port disconnected ${pgType} ${portName}`);
     clearInterval(keepaliveIntervalId);
     background_port = null;
   });

@@ -31,7 +31,7 @@ export async function checkedDynamicFetch(
   console.log(`checkedDynamicFetch(${url}, ${requestType}, ${readyXPath}, ...) starting`);
 
   const converter: request.EventConverter<string> = (
-    evt: request.AzadResponseEvent
+    evt: request.BoxtrailResponseEvent
   ) => evt.target.responseText;
 
   const scheduler = await getScheduler();

@@ -11,11 +11,11 @@
  *   page alone.
  */
 
-export const MODAL_ID = 'azad_modal';
-const BACKDROP_ID = 'azad_modal_backdrop';
-const STATUS_SLOT_CLASS = 'azad_modal_status';
-const WORKER_SLOT_CLASS = 'azad_modal_workers';
-const REPORT_CLASS = 'azad_modal_report';
+export const MODAL_ID = 'boxtrail_modal';
+const BACKDROP_ID = 'boxtrail_modal_backdrop';
+const STATUS_SLOT_CLASS = 'boxtrail_modal_status';
+const WORKER_SLOT_CLASS = 'boxtrail_modal_workers';
+const REPORT_CLASS = 'boxtrail_modal_report';
 
 // Boxtrail's icon: a table with an orange header row.
 const ICON_SVG = `
@@ -43,11 +43,11 @@ function getOrCreate(): HTMLElement {
   modal.setAttribute('role', 'dialog');
 
   const header = document.createElement('div');
-  header.className = 'azad_modal_header';
+  header.className = 'boxtrail_modal_header';
   header.innerHTML = `
-<span class="azad_modal_icon">${ICON_SVG}</span>
-<span><span class="azad_modal_name">Boxtrail</span>
-<span class="azad_modal_activity">is reading your Amazon account</span></span>`;
+<span class="boxtrail_modal_icon">${ICON_SVG}</span>
+<span><span class="boxtrail_modal_name">Boxtrail</span>
+<span class="boxtrail_modal_activity">is reading your Amazon account</span></span>`;
 
   const status = document.createElement('div');
   status.className = STATUS_SLOT_CLASS;

@@ -1,47 +1,47 @@
 /*
- * Styles injected into Amazon pages. Everything is scoped to azad_ classes
+ * Styles injected into Amazon pages. Everything is scoped to boxtrail_ classes
  * and ids so Amazon's own pages are untouched. The palette matches the
  * popup: blue for actions, orange for the brand and progress.
  */
 
-.azad_toolbar,
-#azad_modal,
-.azad_banner,
-.azad_progress_bar,
-.azad_notification_bar {
-    --azad-ink: #1f2a44;
-    --azad-text: #1e2430;
-    --azad-text-muted: #5b6472;
-    --azad-border: #d3d9e3;
-    --azad-surface: #f4f6fa;
-    --azad-primary: #2a57c8;
-    --azad-primary-hover: #2247a6;
-    --azad-brand: #f29a1f;
-    --azad-track: #d9e6f7;
+.boxtrail_toolbar,
+#boxtrail_modal,
+.boxtrail_banner,
+.boxtrail_progress_bar,
+.boxtrail_notification_bar {
+    --boxtrail-ink: #1f2a44;
+    --boxtrail-text: #1e2430;
+    --boxtrail-text-muted: #5b6472;
+    --boxtrail-border: #d3d9e3;
+    --boxtrail-surface: #f4f6fa;
+    --boxtrail-primary: #2a57c8;
+    --boxtrail-primary-hover: #2247a6;
+    --boxtrail-brand: #f29a1f;
+    --boxtrail-track: #d9e6f7;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     box-sizing: border-box;
 }
 
 /* Toolbar of table actions */
 
-.azad_toolbar {
+.boxtrail_toolbar {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     margin: 16px 20px 12px;
 }
 
-.azad_toolbar:empty {
+.boxtrail_toolbar:empty {
     display: none;
 }
 
-.azad_default_button,
-.azad_table_button {
+.boxtrail_default_button,
+.boxtrail_table_button {
     padding: 7px 14px;
     border: 1px solid #b9c3d3;
     border-radius: 6px;
     background: #ffffff;
-    color: var(--azad-primary);
+    color: var(--boxtrail-primary);
     font: 600 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     box-shadow: 0 1px 2px rgba(31, 42, 68, 0.08);
     cursor: pointer;
@@ -49,47 +49,47 @@
         color 150ms ease-out;
 }
 
-.azad_default_button:hover,
-.azad_table_button:hover {
-    border-color: var(--azad-primary);
-    background: var(--azad-primary);
+.boxtrail_default_button:hover,
+.boxtrail_table_button:hover {
+    border-color: var(--boxtrail-primary);
+    background: var(--boxtrail-primary);
     color: #ffffff;
 }
 
-.azad_default_button:focus-visible,
-.azad_table_button:focus-visible {
-    outline: 2px solid var(--azad-primary);
+.boxtrail_default_button:focus-visible,
+.boxtrail_table_button:focus-visible {
+    outline: 2px solid var(--boxtrail-primary);
     outline-offset: 2px;
 }
 
 /* The CSV download is the main outcome, so it leads visually. */
-.azad_table_button[button_name="Download CSV"] {
+.boxtrail_table_button[button_name="Download CSV"] {
     order: -1;
-    background: var(--azad-primary);
-    border-color: var(--azad-primary);
+    background: var(--boxtrail-primary);
+    border-color: var(--boxtrail-primary);
     color: #ffffff;
 }
 
-.azad_table_button[button_name="Download CSV"]:hover {
-    background: var(--azad-primary-hover);
-    border-color: var(--azad-primary-hover);
+.boxtrail_table_button[button_name="Download CSV"]:hover {
+    background: var(--boxtrail-primary-hover);
+    border-color: var(--boxtrail-primary-hover);
 }
 
 /* Progress bar: orange on blue, the extension's original colours. */
 
-.azad_progress_bar {
+.boxtrail_progress_bar {
     max-width: 640px;
     height: 6px;
     margin: 16px 20px 0;
     border-radius: 3px;
-    background: var(--azad-track);
+    background: var(--boxtrail-track);
     overflow: hidden;
 }
 
-.azad_progress_worm {
+.boxtrail_progress_worm {
     height: 100%;
     border-radius: 3px;
-    background: var(--azad-brand);
+    background: var(--boxtrail-brand);
     transition: width 300ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -100,7 +100,7 @@
    order years when an Amazon page loads. A small card in the lower right
    that leaves the page usable. */
 
-#azad_modal_backdrop {
+#boxtrail_modal_backdrop {
     position: fixed;
     right: 16px;
     bottom: 16px;
@@ -109,7 +109,7 @@
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-#azad_modal {
+#boxtrail_modal {
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -117,15 +117,15 @@
     max-height: calc(100vh - 32px);
     overflow: auto;
     padding: 12px 14px;
-    border: 1px solid var(--azad-border);
+    border: 1px solid var(--boxtrail-border);
     border-radius: 10px;
     background: #ffffff;
-    color: var(--azad-text);
+    color: var(--boxtrail-text);
     box-shadow: 0 8px 24px rgba(20, 28, 46, 0.18);
     pointer-events: auto;
 }
 
-.azad_modal_header {
+.boxtrail_modal_header {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -133,29 +133,29 @@
     line-height: 1.3;
 }
 
-.azad_modal_icon {
+.boxtrail_modal_icon {
     display: grid;
     flex: none;
     place-items: center;
     width: 26px;
     height: 26px;
     border-radius: 6px;
-    background: var(--azad-ink);
+    background: var(--boxtrail-ink);
 }
 
-.azad_modal_name {
+.boxtrail_modal_name {
     font-weight: 700;
-    color: var(--azad-ink);
+    color: var(--boxtrail-ink);
 }
 
-.azad_modal_activity {
-    color: var(--azad-text-muted);
+.boxtrail_modal_activity {
+    color: var(--boxtrail-text-muted);
 }
 
 /* Report mode: the user started a report, so take centre stage and grey out
    the Amazon page behind so it reads as paused. */
 
-#azad_modal_backdrop.azad_modal_report {
+#boxtrail_modal_backdrop.boxtrail_modal_report {
     inset: 0;
     display: grid;
     place-items: center;
@@ -167,89 +167,89 @@
     pointer-events: auto;
 }
 
-.azad_modal_report #azad_modal {
+.boxtrail_modal_report #boxtrail_modal {
     gap: 16px;
     width: min(560px, 100%);
     padding: 20px 24px;
     border: 0;
-    border-top: 4px solid var(--azad-brand);
+    border-top: 4px solid var(--boxtrail-brand);
     border-radius: 12px;
     box-shadow: 0 24px 48px rgba(20, 28, 46, 0.3);
     cursor: auto;
 }
 
-.azad_modal_report .azad_modal_activity {
+.boxtrail_modal_report .boxtrail_modal_activity {
     display: none;
 }
 
-html.azad_modal_report {
+html.boxtrail_modal_report {
     overflow: hidden;
 }
 
-.azad_modal_report .azad_modal_workers:not(:empty)::before {
+.boxtrail_modal_report .boxtrail_modal_workers:not(:empty)::before {
     content: "Live view of the pages being read";
     display: block;
     margin-bottom: 8px;
     font-size: 12px;
     font-weight: 600;
-    color: var(--azad-text-muted);
+    color: var(--boxtrail-text-muted);
 }
 
-.azad_modal_status:empty,
-.azad_modal_workers:empty {
+.boxtrail_modal_status:empty,
+.boxtrail_modal_workers:empty {
     display: none;
 }
 
-.azad_banner {
-    color: var(--azad-text);
+.boxtrail_banner {
+    color: var(--boxtrail-text);
 }
 
-.azad_modal_status .azad_progress_bar {
+.boxtrail_modal_status .boxtrail_progress_bar {
     max-width: none;
     height: 8px;
     margin: 10px 0 0;
     border-radius: 4px;
 }
 
-.azad_banner_close {
+.boxtrail_banner_close {
     margin-top: 12px;
 }
 
-.azad_banner h2 {
+.boxtrail_banner h2 {
     margin: 0 0 4px;
     font-size: 17px;
     font-weight: 600;
-    color: var(--azad-ink);
+    color: var(--boxtrail-ink);
 }
 
-.azad_banner p {
+.boxtrail_banner p {
     margin: 0;
     font-size: 13px;
     line-height: 1.45;
 }
 
-.azad_banner .azad_banner_status {
+.boxtrail_banner .boxtrail_banner_status {
     font-weight: 600;
-    color: var(--azad-primary);
+    color: var(--boxtrail-primary);
     font-variant-numeric: tabular-nums;
 }
 
-.azad_banner .azad_banner_status:empty {
+.boxtrail_banner .boxtrail_banner_status:empty {
     display: none;
 }
 
-.azad_banner .azad_banner_hint {
+.boxtrail_banner .boxtrail_banner_hint {
     margin-top: 4px;
-    color: var(--azad-text-muted);
+    color: var(--boxtrail-text-muted);
 }
 
-.azad_banner .azad_banner_status {
+.boxtrail_banner .boxtrail_banner_status {
     margin-top: 12px;
 }
 
 /* Where the requests are going, by kind of page. */
 
-.azad_banner_breakdown table {
+.boxtrail_banner_breakdown table {
     width: 100%;
     margin-top: 14px;
     border-collapse: collapse;
@@ -257,63 +257,63 @@ html.azad_modal_report {
     font-variant-numeric: tabular-nums;
 }
 
-.azad_banner_breakdown th,
-.azad_banner_breakdown td {
+.boxtrail_banner_breakdown th,
+.boxtrail_banner_breakdown td {
     padding: 4px 0 4px 12px;
-    border-bottom: 1px solid var(--azad-border);
+    border-bottom: 1px solid var(--boxtrail-border);
     text-align: right;
     white-space: nowrap;
 }
 
-.azad_banner_breakdown th:first-child {
+.boxtrail_banner_breakdown th:first-child {
     padding-left: 0;
     text-align: left;
     white-space: normal;
 }
 
-.azad_banner_breakdown thead th {
+.boxtrail_banner_breakdown thead th {
     font-weight: 600;
-    color: var(--azad-text-muted);
+    color: var(--boxtrail-text-muted);
 }
 
-.azad_banner_breakdown tbody th {
+.boxtrail_banner_breakdown tbody th {
     font-weight: 500;
-    color: var(--azad-text);
+    color: var(--boxtrail-text);
 }
 
-.azad_banner .azad_banner_breakdown_note {
+.boxtrail_banner .boxtrail_banner_breakdown_note {
     margin-top: 8px;
     font-size: 12px;
-    color: var(--azad-text-muted);
+    color: var(--boxtrail-text-muted);
 }
 
 /* Report page. The report is built in the Amazon tab, so the shell replaces
    the page with Boxtrail's own header and layout: it should never look
    like an Amazon page with a table in it. */
 
-html.azad_report_mode,
-html.azad_report_mode body {
+html.boxtrail_report_mode,
+html.boxtrail_report_mode body {
     margin: 0;
     min-width: 0;
     background: #f4f6fa;
 }
 
-#azad_report {
-    --azad-ink: #1f2a44;
-    --azad-text: #1e2430;
-    --azad-text-muted: #5b6472;
-    --azad-border: #d3d9e3;
-    --azad-row-border: #e6eaf0;
-    --azad-surface: #f4f6fa;
-    --azad-primary: #2a57c8;
-    --azad-primary-hover: #2247a6;
-    --azad-brand: #f29a1f;
+#boxtrail_report {
+    --boxtrail-ink: #1f2a44;
+    --boxtrail-text: #1e2430;
+    --boxtrail-text-muted: #5b6472;
+    --boxtrail-border: #d3d9e3;
+    --boxtrail-row-border: #e6eaf0;
+    --boxtrail-surface: #f4f6fa;
+    --boxtrail-primary: #2a57c8;
+    --boxtrail-primary-hover: #2247a6;
+    --boxtrail-brand: #f29a1f;
     min-height: 100vh;
-    color: var(--azad-text);
+    color: var(--boxtrail-text);
     font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-.azad_report_header {
+.boxtrail_report_header {
     position: sticky;
     top: 0;
     z-index: 10;
@@ -322,29 +322,29 @@ html.azad_report_mode body {
     justify-content: space-between;
     gap: 16px;
     padding: 10px 24px;
-    background: var(--azad-ink);
-    box-shadow: inset 0 -3px 0 var(--azad-brand);
+    background: var(--boxtrail-ink);
+    box-shadow: inset 0 -3px 0 var(--boxtrail-brand);
 }
 
-.azad_report_brand {
+.boxtrail_report_brand {
     display: flex;
     align-items: center;
     gap: 10px;
 }
 
-.azad_report_icon {
+.boxtrail_report_icon {
     display: grid;
     place-items: center;
 }
 
-.azad_report_name {
+.boxtrail_report_name {
     color: #ffffff;
     font-size: 16px;
     font-weight: 700;
     letter-spacing: 0.01em;
 }
 
-#azad_report .azad_report_back {
+#boxtrail_report .boxtrail_report_back {
     padding: 6px 12px;
     border: 1px solid rgba(255, 255, 255, 0.35);
     border-radius: 6px;
@@ -354,147 +354,147 @@ html.azad_report_mode body {
     text-decoration: none;
 }
 
-#azad_report .azad_report_back:hover {
+#boxtrail_report .boxtrail_report_back:hover {
     border-color: #ffffff;
     background: rgba(255, 255, 255, 0.1);
 }
 
-.azad_report_intro {
+.boxtrail_report_intro {
     max-width: 1400px;
     margin: 0 auto;
     padding: 28px 24px 4px;
 }
 
-#azad_report .azad_report_title {
+#boxtrail_report .boxtrail_report_title {
     margin: 0;
-    color: var(--azad-ink);
+    color: var(--boxtrail-ink);
     font-size: 26px;
     font-weight: 700;
     line-height: 1.2;
 }
 
-#azad_report .azad_report_meta {
+#boxtrail_report .boxtrail_report_meta {
     margin: 4px 0 0;
-    color: var(--azad-text-muted);
+    color: var(--boxtrail-text-muted);
     font-size: 14px;
     font-variant-numeric: tabular-nums;
 }
 
-.azad_report_toolbar_slot,
-.azad_report_body {
+.boxtrail_report_toolbar_slot,
+.boxtrail_report_body {
     max-width: 1400px;
     margin: 0 auto;
     padding: 0 24px;
 }
 
-.azad_report_toolbar_slot .azad_toolbar {
+.boxtrail_report_toolbar_slot .boxtrail_toolbar {
     margin: 16px 0;
 }
 
-.azad_report_body {
+.boxtrail_report_body {
     padding-bottom: 48px;
 }
 
 /* The table and its DataTables controls sit on one card. */
 
-.azad_table_card {
+.boxtrail_table_card {
     padding: 16px 20px;
-    border: 1px solid var(--azad-border);
+    border: 1px solid var(--boxtrail-border);
     border-radius: 10px;
     background: #ffffff;
     box-shadow: 0 1px 3px rgba(31, 42, 68, 0.06);
     overflow-x: auto;
 }
 
-.azad_dt_top,
-.azad_dt_bottom {
+.boxtrail_dt_top,
+.boxtrail_dt_bottom {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    color: var(--azad-text-muted);
+    color: var(--boxtrail-text-muted);
     font-size: 13px;
 }
 
-.azad_dt_top {
+.boxtrail_dt_top {
     margin-bottom: 12px;
 }
 
-.azad_dt_bottom {
+.boxtrail_dt_bottom {
     margin-top: 12px;
 }
 
-#azad_report .dataTables_wrapper .dataTables_filter,
-#azad_report .dataTables_wrapper .dataTables_length,
-#azad_report .dataTables_wrapper .dataTables_info,
-#azad_report .dataTables_wrapper .dataTables_paginate {
+#boxtrail_report .dataTables_wrapper .dataTables_filter,
+#boxtrail_report .dataTables_wrapper .dataTables_length,
+#boxtrail_report .dataTables_wrapper .dataTables_info,
+#boxtrail_report .dataTables_wrapper .dataTables_paginate {
     float: none;
     padding: 0;
-    color: var(--azad-text-muted);
+    color: var(--boxtrail-text-muted);
     text-align: left;
 }
 
-#azad_report .dataTables_wrapper .dataTables_filter input {
+#boxtrail_report .dataTables_wrapper .dataTables_filter input {
     width: min(320px, 60vw);
     margin: 0;
     padding: 7px 10px;
-    border: 1px solid var(--azad-border);
+    border: 1px solid var(--boxtrail-border);
     border-radius: 6px;
     background: #ffffff;
-    color: var(--azad-text);
+    color: var(--boxtrail-text);
     font: inherit;
 }
 
-#azad_report .dataTables_wrapper .dataTables_length select {
+#boxtrail_report .dataTables_wrapper .dataTables_length select {
     margin: 0 4px;
     padding: 5px 8px;
-    border: 1px solid var(--azad-border);
+    border: 1px solid var(--boxtrail-border);
     border-radius: 6px;
     background: #ffffff;
-    color: var(--azad-text);
+    color: var(--boxtrail-text);
     font: inherit;
 }
 
-#azad_report .dataTables_wrapper .dataTables_filter input:focus-visible,
-#azad_report .dataTables_wrapper .dataTables_length select:focus-visible {
-    outline: 2px solid var(--azad-primary);
+#boxtrail_report .dataTables_wrapper .dataTables_filter input:focus-visible,
+#boxtrail_report .dataTables_wrapper .dataTables_length select:focus-visible {
+    outline: 2px solid var(--boxtrail-primary);
     outline-offset: 1px;
 }
 
-#azad_report .dataTables_wrapper .dataTables_paginate .paginate_button {
+#boxtrail_report .dataTables_wrapper .dataTables_paginate .paginate_button {
     min-width: 32px;
     margin: 0 0 0 4px;
     padding: 5px 10px;
     border: 1px solid transparent;
     border-radius: 6px;
     background: none;
-    color: var(--azad-primary) !important;
+    color: var(--boxtrail-primary) !important;
 }
 
-#azad_report .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
-    border-color: var(--azad-border);
-    background: var(--azad-surface);
+#boxtrail_report .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+    border-color: var(--boxtrail-border);
+    background: var(--boxtrail-surface);
 }
 
-#azad_report .dataTables_wrapper .dataTables_paginate .paginate_button.current,
-#azad_report .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
-    border-color: var(--azad-primary);
-    background: var(--azad-primary);
+#boxtrail_report .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+#boxtrail_report .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
+    border-color: var(--boxtrail-primary);
+    background: var(--boxtrail-primary);
     color: #ffffff !important;
 }
 
-#azad_report .dataTables_wrapper .dataTables_paginate .paginate_button.disabled,
-#azad_report .dataTables_wrapper .dataTables_paginate .paginate_button.disabled:hover {
+#boxtrail_report .dataTables_wrapper .dataTables_paginate .paginate_button.disabled,
+#boxtrail_report .dataTables_wrapper .dataTables_paginate .paginate_button.disabled:hover {
     border-color: transparent;
     background: none;
-    color: var(--azad-text-muted) !important;
+    color: var(--boxtrail-text-muted) !important;
     opacity: 0.5;
 }
 
 /* The table itself */
 
-#azad_order_table {
+#boxtrail_order_table {
     width: 100%;
     border-collapse: collapse;
     border-spacing: 0;
@@ -503,93 +503,93 @@ html.azad_report_mode body {
     font-variant-numeric: tabular-nums;
 }
 
-#azad_order_table th,
-#azad_order_table td {
+#boxtrail_order_table th,
+#boxtrail_order_table td {
     padding: 8px 10px;
     border: 0;
-    border-bottom: 1px solid var(--azad-row-border);
+    border-bottom: 1px solid var(--boxtrail-row-border);
     vertical-align: top;
     text-align: left;
 }
 
-#azad_order_table thead th {
+#boxtrail_order_table thead th {
     position: sticky;
     top: 0;
-    border-bottom: 2px solid var(--azad-border);
+    border-bottom: 2px solid var(--boxtrail-border);
     background: #ffffff;
-    color: var(--azad-ink);
+    color: var(--boxtrail-ink);
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
 }
 
 /* Column names come lower case from the column config. */
-#azad_order_table thead th::first-letter {
+#boxtrail_order_table thead th::first-letter {
     text-transform: uppercase;
 }
 
-#azad_order_table .azad_numeric_yes {
+#boxtrail_order_table .boxtrail_numeric_yes {
     text-align: right;
     white-space: nowrap;
 }
 
-#azad_order_table tbody tr:hover > td {
+#boxtrail_order_table tbody tr:hover > td {
     background: #f7f9fc;
 }
 
-#azad_order_table.dataTable.stripe > tbody > tr.odd > *,
-#azad_order_table.dataTable.display > tbody > tr.odd > * {
+#boxtrail_order_table.dataTable.stripe > tbody > tr.odd > *,
+#boxtrail_order_table.dataTable.display > tbody > tr.odd > * {
     box-shadow: none;
 }
 
-#azad_order_table.dataTable > tbody > tr > .sorting_1 {
+#boxtrail_order_table.dataTable > tbody > tr > .sorting_1 {
     box-shadow: none;
 }
 
-#azad_order_table a {
-    color: var(--azad-primary);
+#boxtrail_order_table a {
+    color: var(--boxtrail-primary);
     text-decoration: none;
 }
 
-#azad_order_table a:hover {
+#boxtrail_order_table a:hover {
     text-decoration: underline;
 }
 
 /* Only product names wrap, and to two lines at most. */
-#azad_order_table td {
+#boxtrail_order_table td {
     white-space: nowrap;
 }
 
-#azad_order_table td.azad_col_description {
+#boxtrail_order_table td.boxtrail_col_description {
     white-space: normal;
     min-width: 280px;
     max-width: 520px;
 }
 
-#azad_order_table td.azad_col_description > * {
+#boxtrail_order_table td.boxtrail_col_description > * {
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
 
-#azad_order_table tfoot th {
-    border-top: 2px solid var(--azad-border);
+#boxtrail_order_table tfoot th {
+    border-top: 2px solid var(--boxtrail-border);
     border-bottom: 0;
-    color: var(--azad-ink);
+    color: var(--boxtrail-ink);
     font-weight: 700;
 }
 
-#azad_order_table .azad_page_total {
+#boxtrail_order_table .boxtrail_page_total {
     display: block;
-    color: var(--azad-text-muted);
+    color: var(--boxtrail-text-muted);
     font-size: 11px;
     font-weight: 500;
 }
 
 /* Transient notices */
 
-#azad_notification_bar_container {
+#boxtrail_notification_bar_container {
     position: fixed;
     top: 16px;
     right: 16px;
@@ -600,12 +600,12 @@ html.azad_report_mode body {
     max-width: 360px;
 }
 
-.azad_notification_bar {
+.boxtrail_notification_bar {
     padding: 10px 14px;
-    border: 1px solid var(--azad-border);
+    border: 1px solid var(--boxtrail-border);
     border-radius: 8px;
     background: #ffffff;
-    color: var(--azad-text);
+    color: var(--boxtrail-text);
     font-size: 13px;
     line-height: 1.45;
     white-space: pre-line;
@@ -615,37 +615,37 @@ html.azad_report_mode body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .azad_default_button,
-    .azad_table_button,
-    .azad_progress_worm,
-    .azad_notification_bar {
+    .boxtrail_default_button,
+    .boxtrail_table_button,
+    .boxtrail_progress_worm,
+    .boxtrail_notification_bar {
         transition: none;
     }
 }
 
-.azad_hidden {
+.boxtrail_hidden {
     display: none;
 }
 
 /* Live thumbnails of the worker iframes, inside the modal. */
 
-#azad-iframe-box {
+#boxtrail-iframe-box {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 8px;
 }
 
-.azad-iframe-worker-container {
+.boxtrail-iframe-worker-container {
     position: relative;
     height: 140px;
-    border: 1px solid var(--azad-border);
+    border: 1px solid var(--boxtrail-border);
     border-radius: 6px;
-    background: var(--azad-surface);
+    background: var(--boxtrail-surface);
     overflow: hidden;
 }
 
 /* Full-size page rendered at 12%: a 150x120 thumbnail. */
-.azad-iframe-worker {
+.boxtrail-iframe-worker {
     display: block;
     width: 1250px;
     height: 1000px;
@@ -655,41 +655,41 @@ html.azad_report_mode body {
     pointer-events: none;
 }
 
-.azad-iframe-worker-title {
+.boxtrail-iframe-worker-title {
     padding: 4px 6px;
     font-size: 12px;
     line-height: 1.3;
-    color: var(--azad-text);
+    color: var(--boxtrail-text);
 }
 
-.azad-iframe-worker-link,
-.azad-iframe-worker-guid {
+.boxtrail-iframe-worker-link,
+.boxtrail-iframe-worker-guid {
     display: none;
 }
 
 /* Background mode: one row per task, a 7% thumbnail (88x70) beside a
    readable description. */
 
-#azad_modal_backdrop:not(.azad_modal_report) #azad-iframe-box {
+#boxtrail_modal_backdrop:not(.boxtrail_modal_report) #boxtrail-iframe-box {
     grid-template-columns: 1fr;
     gap: 6px;
 }
 
-#azad_modal_backdrop:not(.azad_modal_report) .azad-iframe-worker-container {
+#boxtrail_modal_backdrop:not(.boxtrail_modal_report) .boxtrail-iframe-worker-container {
     display: flex;
     align-items: center;
     height: 72px;
     padding-left: 96px;
 }
 
-#azad_modal_backdrop:not(.azad_modal_report) .azad-iframe-worker {
+#boxtrail_modal_backdrop:not(.boxtrail_modal_report) .boxtrail-iframe-worker {
     position: absolute;
     top: 0;
     left: 0;
     transform: scale(0.07);
 }
 
-#azad_modal_backdrop:not(.azad_modal_report) .azad-iframe-worker-title {
+#boxtrail_modal_backdrop:not(.boxtrail_modal_report) .boxtrail-iframe-worker-title {
     padding: 0 10px 0 0;
     font-size: 13px;
 }

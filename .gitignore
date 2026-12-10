@@ -7,7 +7,7 @@ build-node
 docs
 node_modules
 src/js/git_hash.ts
-src/tests/azad_test_data
+src/tests/boxtrail_test_data
 tmp
 utils/remote_logs/.venv
 utils/*.svg

@@ -218,7 +218,7 @@ async function getBestContentPortWithKey(): Promise<{
   }
 
   const fallbackKey = Object.keys(content_ports)
-    .filter(k => k.startsWith('azad_inject:'))
+    .filter(k => k.startsWith('boxtrail_inject:'))
     .sort()
     .at(0);
 
@@ -231,7 +231,7 @@ async function getBestContentPortWithKey(): Promise<{
 
 function broadcastToRootContentPages(msg: BackgroundMessage): void {
   const rootPorts = Object.keys(content_ports)
-    .filter(k => k.startsWith('azad_inject:'))
+    .filter(k => k.startsWith('boxtrail_inject:'))
     .map(rk => content_ports[rk]);
 
   for (const port of rootPorts) {
@@ -243,10 +243,10 @@ export async function sendToOneContentPage(msg: BackgroundMessage) {
   const target = await getBestContentPortWithKey();
 
   if (target) {
-    console.log('AZAD_DIAGNOSTICS: sendToOneContentPage sending to target port');
+    console.log('sendToOneContentPage sending to target port');
     safePostMessage(target.port, msg, 'sendToOneContentPage');
   } else {
-    console.warn(`AZAD_DIAGNOSTICS: sendToOneContentPage failed! no appropriate content page message port found. Current content_ports keys: ${Object.keys(content_ports).join(', ')}`);
+    console.warn(`sendToOneContentPage failed! no appropriate content page message port found. Current content_ports keys: ${Object.keys(content_ports).join(', ')}`);
   }
 }
 
@@ -506,7 +506,7 @@ async function handleStartScrape(msg: ScrapeMessage): Promise<void> {
   const target = await getBestContentPortWithKey();
   if (!target) {
     console.warn(
-      `AZAD_DIAGNOSTICS: no appropriate content page port found for scrape ${scrapeId}; failing scrape`
+      `no appropriate content page port found for scrape ${scrapeId}; failing scrape`
     );
     const failed = scrapes.fail(scrapeId, 'no Amazon tab found');
     if (failed) {
@@ -611,8 +611,8 @@ function registerConnectionListener() {
     const portNamePrefix = port.name.split(':')[0];
 
     switch (portNamePrefix) {
-      case 'azad_inject':
-      case 'azad_iframe_worker':
+      case 'boxtrail_inject':
+      case 'boxtrail_iframe_worker':
         {
           const portKey = tabPorts.getContentPortKey(port);
           console.log('adding content port', portKey);
@@ -646,7 +646,7 @@ function registerConnectionListener() {
         }
 
         break;
-      case 'azad_control':
+      case 'boxtrail_control':
         control_port = port;
 
         port.onDisconnect.addListener(() => {

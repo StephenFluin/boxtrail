@@ -9,16 +9,16 @@ describe('page_type worker name formatting and parsing', () => {
     const guid = '123e4567-e89b-12d3-a456-426614174000';
     const name = pageType.makeWorkerName(guid);
 
-    expect(name).toEqual(`azad-iframe-worker:${guid}`);
+    expect(name).toEqual(`boxtrail-iframe-worker:${guid}`);
     expect(pageType.parseWorkerName(name)).toEqual({
-      type: 'azad-iframe-worker',
+      type: 'boxtrail-iframe-worker',
       guid,
     });
   });
 
   test('parseWorkerName preserves colons inside guid', () => {
-    expect(pageType.parseWorkerName('azad-iframe-worker:abc:def')).toEqual({
-      type: 'azad-iframe-worker',
+    expect(pageType.parseWorkerName('boxtrail-iframe-worker:abc:def')).toEqual({
+      type: 'boxtrail-iframe-worker',
       guid: 'abc:def',
     });
   });
@@ -26,7 +26,7 @@ describe('page_type worker name formatting and parsing', () => {
   test('parseWorkerName rejects invalid names', () => {
     expect(pageType.parseWorkerName('')).toBeNull();
     expect(pageType.parseWorkerName('123e4567-e89b-12d3-a456-426614174000')).toBeNull();
-    expect(pageType.parseWorkerName('azad-iframe-worker:')).toBeNull();
+    expect(pageType.parseWorkerName('boxtrail-iframe-worker:')).toBeNull();
     expect(pageType.parseWorkerName('other-iframe-worker:1234')).toBeNull();
     expect(pageType.parseWorkerName(':1234')).toBeNull();
   });
@@ -67,7 +67,7 @@ describe('page_type window classification', () => {
     expect(pageType.isIframe()).toBe(false);
     expect(pageType.isWorker()).toBe(false);
     expect(pageType.getWorkerGuid()).toBeNull();
-    expect(pageType.getPageType()).toEqual('azad_inject');
+    expect(pageType.getPageType()).toEqual('boxtrail_inject');
   });
 
   test('top-level page is not a worker even with worker-formatted name', () => {
@@ -76,7 +76,7 @@ describe('page_type window classification', () => {
 
     expect(pageType.isIframe()).toBe(false);
     expect(pageType.isWorker()).toBe(false);
-    expect(pageType.getPageType()).toEqual('azad_inject');
+    expect(pageType.getPageType()).toEqual('boxtrail_inject');
   });
 
   test('iframe with valid worker name', () => {
@@ -86,7 +86,7 @@ describe('page_type window classification', () => {
     expect(pageType.isIframe()).toBe(true);
     expect(pageType.isWorker()).toBe(true);
     expect(pageType.getWorkerGuid()).toEqual(guid);
-    expect(pageType.getPageType()).toEqual('azad_iframe_worker');
+    expect(pageType.getPageType()).toEqual('boxtrail_iframe_worker');
   });
 
   test('foreign iframe with empty or unrelated name', () => {
@@ -94,13 +94,13 @@ describe('page_type window classification', () => {
     expect(pageType.isIframe()).toBe(true);
     expect(pageType.isWorker()).toBe(false);
     expect(pageType.getWorkerGuid()).toBeNull();
-    expect(pageType.getPageType()).toEqual('azad_inject');
+    expect(pageType.getPageType()).toEqual('boxtrail_inject');
 
     mockWindow(true, 'amazon-ad-frame');
     expect(pageType.isIframe()).toBe(true);
     expect(pageType.isWorker()).toBe(false);
     expect(pageType.getWorkerGuid()).toBeNull();
-    expect(pageType.getPageType()).toEqual('azad_inject');
+    expect(pageType.getPageType()).toEqual('boxtrail_inject');
   });
 
   test('isSignInPage detects Amazon sign-in URLs', () => {
