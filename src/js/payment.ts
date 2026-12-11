@@ -8,6 +8,7 @@ import * as request_scheduler from './request_scheduler';
 import {sprintf} from 'sprintf-js';
 import * as strategy from './strategy';
 import {ClassedNode, TopologicalScrape} from './topology';
+import * as priority from './priority';
 import * as util from './util';
 
 export type Payment = string;
@@ -459,7 +460,7 @@ export async function fetch_payments(
       'fetch_payments',
       (evt) => paymentsFromResponseEvent(evt, orderHeader),
       scheduler,
-      util.defaulted(orderHeader.id, '9999'), // priority
+      priority.forOrder(orderHeader.id),
       false,  // nocache,
       'payments for ' + orderHeader.id,  // debug_context
       req.orderCachePolicy(orderHeader.date),

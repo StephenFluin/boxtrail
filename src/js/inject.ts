@@ -17,6 +17,7 @@ import * as git_hash from '../generated/git_hash';
 import * as iframeWorker from './iframe-worker';
 import * as notice from './notice';
 import * as periods from './periods';
+import * as phases from './phases';
 import * as pageType from './page_type';
 import * as ports from './ports';
 import * as report_shell from './report_shell';
@@ -54,7 +55,8 @@ function updateTiming(): void {
 
   const now = Date.now();
   timing.latest = timing.estimates
-    ? eta.estimate(request_log.rows(), timing.estimator, now)
+    ? eta.estimate(
+      request_log.rows(), request_log.readingLists(), timing.estimator, now)
     : {kind: 'none'};
   banner.updateTiming(eta.describe(timing.startedAt, now, timing.latest));
 }
@@ -179,10 +181,26 @@ function stopStatsTimeout(): void {
 
 function setStatsTimeout() {
   const sendStatsMsg = async () => {
+    const rows = request_log.rows();
+    // Only an order report has steps to describe.
+    const progress = rows.length > 0
+      ? phases.describe(
+        rows, request_log.readingLists(), activeScrapeIsFullPull)
+      : null;
+
     await _stats.publish(
-      ports.getBackgroundPort, getScheduler().purpose(), estimatedFinishAt());
-    boxtrail_table.updateProgressBar(_stats);
-    banner.updateBreakdown(request_log.rows());
+      ports.getBackgroundPort,
+      getScheduler().purpose(),
+      estimatedFinishAt(),
+      progress?.summary,
+    );
+
+    if (progress) {
+      boxtrail_table.updateProgressBar(progress.fraction);
+      banner.updateSteps(progress.steps);
+    }
+
+    banner.updateBreakdown(rows);
   };
 
   stopStatsTimeout();

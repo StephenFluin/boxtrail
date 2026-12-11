@@ -7,6 +7,7 @@ import * as req from './request';
 import * as request_scheduler from './request_scheduler';
 import * as strategy from './strategy';
 import * as url from './url';
+import * as priority from './priority';
 import * as util from './util';
 
 export interface ITransaction {
@@ -110,6 +111,7 @@ function id_from_tracking_page(evt: req.BoxtrailResponseEvent): string {
 
 async function get_tracking_id(
   amazon_tracking_url: string,
+  orderId: string,
   orderDate: Date | null,
   scheduler: request_scheduler.IRequestScheduler,
 ): Promise<string> {
@@ -119,7 +121,9 @@ async function get_tracking_id(
       'get_tracking_id',
       id_from_tracking_page,
       scheduler,
-      '9999',
+      // With its order's other pages, so the order (whose detail page waits
+      // on this) finishes before the next one starts.
+      priority.forOrder(orderId),
       false,  // nocache=false: cached response is acceptable
       'get_tracking_id',
       // Tracking numbers often appear a while after the order, so don't
@@ -204,7 +208,7 @@ async function shipment_from_elem(
 ): Promise<IShipment> {
   const tracking_link: string = get_tracking_link(shipment_elem, site);
   const tracking_id: string = await get_tracking_id(
-    tracking_link, order_header.date, scheduler);
+    tracking_link, order_header.id, order_header.date, scheduler);
   const shipment_id = tracking_id != '' ?
                       extract_shipment_id(tracking_link) :
                       '';

@@ -10,6 +10,7 @@ import * as request_scheduler from './request_scheduler';
 import * as shipment from './shipment';
 import * as strategy from './strategy';
 import * as sprintf from 'sprintf-js';
+import * as priority from './priority';
 import * as util from './util';
 
 export interface IOrderDetails {
@@ -79,7 +80,7 @@ export async function extractDetailPromise(
       'extractDetailPromise',
       event_converter,
       scheduler,
-      util.defaulted(header.id, '9999'),
+      priority.forOrder(header.id),
       false,  // nocache=false: cached response is acceptable
       debug_context,
       req.orderCachePolicy(header.date),
@@ -111,7 +112,7 @@ async function get_items(
         'get_items',
         evt => util.parseStringToDOM(evt.target.responseText).documentElement,
         scheduler,
-        util.defaulted(header.id, '9999'),
+        priority.forOrder(header.id),
         false,  // nocache=false: cached response is acceptable
         'order_items',
         req.orderCachePolicy(header.date),

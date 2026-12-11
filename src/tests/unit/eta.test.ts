@@ -16,7 +16,10 @@ function row(
   return {
     requestType,
     label: request_log.label(requestType),
-    counts: {requested, fetched, cached, shared: 0, failed: 0},
+    counts: {
+      requested, arrived: fetched, working: 0,
+      fetched, cached, shared: 0, failed: 0,
+    },
   };
 }
 
@@ -100,9 +103,14 @@ describe('eta.Estimator', () => {
 });
 
 describe('eta.workload', () => {
-  test('is still counting while order list pages are outstanding', () => {
-    const w = eta.workload([row('get_page_of_headers', 8, 3)]);
+  test('is still counting while the order lists are being read', () => {
+    const w = eta.workload([row('get_page_of_headers', 8, 3)], true);
     expect(w).toEqual({done: 3, remaining: 5, counting: true});
+  });
+
+  test('a gap between batches of list pages is still counting', () => {
+    const w = eta.workload([row('get_page_of_headers', 8, 8)], true);
+    expect(w.counting).toBe(true);
   });
 
   test('allows for pages that waiting orders will need', () => {
@@ -111,24 +119,35 @@ describe('eta.workload', () => {
       row('extractDetailPromise', 100, 10),
       row('fetch_payments', 10, 8),
       row('get_tracking_id', 20, 15),
-    ]);
-    // 90 orders waiting, each needing 3 more pages like the first 10 did,
-    // plus the 7 already asked for.
+    ], false);
+    // 90 orders waiting, each needing 2 tracking pages like the first 10
+    // did, plus the 7 pages already asked for. Payment pages are asked for
+    // with the order, so they're counted already.
     expect(w.counting).toBe(false);
     expect(w.done).toBe(4 + 10 + 8 + 15);
-    expect(w.remaining).toBe(90 + 7 + 90 * 3);
+    expect(w.remaining).toBe(90 + 7 + 90 * 2);
+  });
+
+  test('orders whose detail page is in have asked for their pages', () => {
+    const details = row('extractDetailPromise', 100, 0);
+    // 40 detail pages are in and waiting on their tracking pages.
+    details.counts.arrived = 40;
+    details.counts.working = 40;
+    const w = eta.workload([details, row('get_tracking_id', 80, 0)], false);
+    expect(w.done).toBe(0);
+    expect(w.remaining).toBe(100 + 80 + 60 * 2);
   });
 });
 
 describe('eta.estimate and describe', () => {
   test('nothing to go on: elapsed time only', () => {
-    const est = eta.estimate([], new eta.Estimator(), 5 * MIN);
+    const est = eta.estimate([], false, new eta.Estimator(), 5 * MIN);
     expect(eta.describe(0, 5 * MIN, est)).toBe('Elapsed 5 min');
   });
 
   test('no estimate while the order list is being read', () => {
     const est = eta.estimate(
-      [row('get_page_of_headers', 8, 3)], new eta.Estimator(), MIN);
+      [row('get_page_of_headers', 8, 3)], true, new eta.Estimator(), MIN);
     expect(est.kind).toBe('counting');
     expect(eta.describe(0, MIN, est)).toMatch(/^Elapsed 1 min · /);
   });
@@ -143,6 +162,7 @@ describe('eta.estimate and describe', () => {
           row('get_page_of_headers', 1, 1),
           row('extractDetailPromise', 366, i),
         ],
+        false,
         estimator,
         i * 10 * SEC,
       );

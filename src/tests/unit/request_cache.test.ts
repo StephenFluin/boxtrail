@@ -4,6 +4,7 @@
 
 import * as cachestuff from '../../js/cachestuff';
 import * as orderListPage from '../../js/order_list_page';
+import * as priority from '../../js/priority';
 import * as request from '../../js/request';
 import * as requestLog from '../../js/request_log';
 import * as requestScheduler from '../../js/request_scheduler';
@@ -299,8 +300,69 @@ describe('request_log', () => {
     expect(requestLog.rows()).toEqual([{
       requestType: 'extractDetailPromise',
       label: 'Order detail pages',
-      counts: { requested: 2, fetched: 1, cached: 0, shared: 1, failed: 0 },
+      counts: {
+        requested: 2, arrived: 1, working: 0,
+        fetched: 1, cached: 0, shared: 1, failed: 0,
+      },
     }]);
+  });
+
+  test('a page that is in but waiting on others counts as loaded', async () => {
+    requestLog.reset();
+    let release: () => void = () => {};
+    const followOns = new Promise<void>(resolve => { release = resolve; });
+    const scheduler = makeScheduler({
+      get: vi.fn().mockResolvedValue(undefined),
+      set: vi.fn().mockResolvedValue(undefined),
+      clear: async () => {},
+      hitCount: () => 0,
+    });
+    const result = request.makeAsyncRequest(
+      'https://www.amazon.com/d2', 'extractDetailPromise',
+      { execute: async () => ({
+        target: { responseText: 'D', responseURL: 'https://www.amazon.com/d2' },
+      }) },
+      async (evt) => { await followOns; return evt.target.responseText; },
+      scheduler, '1', false, 'test',
+    );
+
+    await vi.waitFor(() =>
+      expect(requestLog.rows()[0].counts.working).toBe(1));
+    const waiting = requestLog.rows()[0].counts;
+    expect(requestLog.done(waiting)).toBe(0);
+    expect(requestLog.loaded(waiting)).toBe(1);
+    expect(requestLog.waiting(waiting)).toBe(0);
+
+    release();
+    await result;
+    const after = requestLog.rows()[0].counts;
+    expect(after.working).toBe(0);
+    expect(requestLog.done(after)).toBe(1);
+  });
+
+  test('knows when every order list has been read', () => {
+    requestLog.reset();
+    expect(requestLog.readingLists()).toBe(false);
+    requestLog.listStarted();
+    requestLog.listStarted();
+    requestLog.listFinished();
+    expect(requestLog.readingLists()).toBe(true);
+    requestLog.listFinished();
+    expect(requestLog.readingLists()).toBe(false);
+  });
+});
+
+describe('priority', () => {
+  test('order list pages go ahead of every order page', () => {
+    const queued = [
+      priority.forOrder('111-0000001-0000001'),
+      priority.forOrder('D01-1234567-1234567'),
+      priority.forOrder(null),
+      priority.ORDER_SHARED,
+      priority.LIST_PAGE,
+    ].sort();
+    expect(queued[0]).toBe(priority.LIST_PAGE);
+    expect(queued[1]).toBe(priority.ORDER_SHARED);
   });
 });
 

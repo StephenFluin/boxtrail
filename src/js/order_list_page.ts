@@ -8,6 +8,8 @@ import * as request_scheduler from './request_scheduler';
 import * as sprintf from 'sprintf-js';
 import * as statistics from './statistics';
 import * as urls from './url';
+import * as priority from './priority';
+import * as request_log from './request_log';
 import * as util from './util';
 import * as xpaths from './xpaths';
 
@@ -78,7 +80,6 @@ async function get_page_of_headers(
   const pageEmptyXpath =
     `${ORDERS_CONTAINER_XPATH}[not(${xpaths.order_card_xpath})]`;
   const cachePolicy = listPageCachePolicy(year, start_order_number);
-  const priority = start_order_number == 0 ? '00000' : '2';
 
   const pdp = request.makeAsyncDynamicRequest(
     url,
@@ -86,7 +87,7 @@ async function get_page_of_headers(
     (evt) => translateOrdersPage(evt, year.toString()),
     pageReadyXpath,
     scheduler,
-    priority,
+    priority.LIST_PAGE,
     cachePolicy.nocache,
     `order_list_page.get_page_of_headers: ${start_order_number}`,  // context
     {
@@ -590,12 +591,11 @@ export async function getTemplateHeaders(
   };
 }
 
-export async function getHeaders(
+async function readYearHeaders(
   site: string,
   year: number,
   scheduler: request_scheduler.IRequestScheduler,
-  // For a date-range report: orders before this aren't needed.
-  since: Date | null = null,
+  since: Date | null,
 ): Promise<order_header.IOrderHeader[]> {
   const settled = !listPageCachePolicy(year, 0).nocache;
   // Only the range's first year can stop early; later years are needed whole.
@@ -643,6 +643,24 @@ export async function getHeaders(
   const deduped = dedupeHeaders(headers);
   const filtered = deduped.filter(oh => oh.date?.getFullYear() == year);
   return filtered;
+}
+
+export async function getHeaders(
+  site: string,
+  year: number,
+  scheduler: request_scheduler.IRequestScheduler,
+  // For a date-range report: orders before this aren't needed.
+  since: Date | null = null,
+): Promise<order_header.IOrderHeader[]> {
+  // Counted before anything is awaited, so every year's list is known to be
+  // on its way before the first of them is read.
+  request_log.listStarted();
+
+  try {
+    return await readYearHeaders(site, year, scheduler, since);
+  } finally {
+    request_log.listFinished();
+  }
 }
 
 const BASE_URL_TEMPLATE = 'https://%(site)s/your-orders/orders?' + [

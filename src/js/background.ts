@@ -61,6 +61,8 @@ export interface StatisticsUpdateMessage {
   statistics?: Record<string, number>;
   purpose?: string;
   finish_at?: number | null;
+  // Which step an order report is on, in words, from senders that know.
+  phase?: string;
 }
 
 export interface FallbackPayloadMessage {
@@ -344,10 +346,14 @@ function handleStatisticsUpdate(
       completed +
       (statsMap.QUEUED_COUNT ?? 0) +
       (statsMap.RUNNING_COUNT ?? 0);
+    // Updates without a phase leave the last one showing.
+    const phase = typeof msg.phase === 'string' && msg.phase
+      ? msg.phase.slice(0, 200)
+      : undefined;
     if (
       total > 0 &&
       active.updateProgress({
-        phase: `fetching ${active.tableType} (${completed}/${total} requests complete)`,
+        ...(phase !== undefined ? {phase} : {}),
         completed,
         total,
       })

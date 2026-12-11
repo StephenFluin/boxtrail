@@ -257,7 +257,85 @@ html.boxtrail_modal_report {
     display: none;
 }
 
+/* The steps of the report. */
+
+.boxtrail_banner_steps {
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: boxtrail-step;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.boxtrail_banner_steps:empty {
+    display: none;
+}
+
+.boxtrail_banner_steps li {
+    position: relative;
+    margin: 0;
+    padding: 6px 0 6px 30px;
+    counter-increment: boxtrail-step;
+    color: var(--boxtrail-text-muted);
+}
+
+.boxtrail_banner_steps li::before {
+    content: counter(boxtrail-step);
+    position: absolute;
+    left: 0;
+    top: 6px;
+    width: 20px;
+    height: 20px;
+    border: 1px solid var(--boxtrail-border);
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 20px;
+    text-align: center;
+}
+
+.boxtrail_banner_steps strong {
+    font-weight: 600;
+}
+
+.boxtrail_banner_step_mark {
+    margin-left: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.boxtrail_banner_step_detail {
+    display: block;
+    font-variant-numeric: tabular-nums;
+}
+
+.boxtrail_banner_steps .boxtrail_banner_step_current {
+    color: var(--boxtrail-text);
+}
+
+.boxtrail_banner_steps .boxtrail_banner_step_current strong,
+.boxtrail_banner_steps .boxtrail_banner_step_current .boxtrail_banner_step_mark {
+    color: var(--boxtrail-primary);
+}
+
+.boxtrail_banner_steps .boxtrail_banner_step_current::before {
+    border-color: var(--boxtrail-primary);
+    background: var(--boxtrail-primary);
+    color: #fff;
+}
+
+.boxtrail_banner_steps .boxtrail_banner_step_done::before {
+    content: "\2713";
+}
+
 /* Where the requests are going, by kind of page. */
+
+.boxtrail_banner_breakdown {
+    overflow-x: auto;
+}
 
 .boxtrail_banner_breakdown table {
     width: 100%;
@@ -289,6 +367,12 @@ html.boxtrail_modal_report {
 .boxtrail_banner_breakdown tbody th {
     font-weight: 500;
     color: var(--boxtrail-text);
+}
+
+.boxtrail_banner_breakdown tfoot th,
+.boxtrail_banner_breakdown tfoot td {
+    font-weight: 600;
+    color: var(--boxtrail-ink);
 }
 
 .boxtrail_banner .boxtrail_banner_breakdown_note {

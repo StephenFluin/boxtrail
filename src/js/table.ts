@@ -483,28 +483,14 @@ export function dumpOrderDiagnostics(
 }
 
 let lastSeenProgressRatio: number = -1.0;
-export function updateProgressBar(statistics: stats.Statistics): void {
-  if (progress_indicator) {
-    const completed = statistics.get(stats.OStatsKey.COMPLETED_COUNT);
-    const cache_hits = statistics.get(stats.OStatsKey.CACHE_HIT_COUNT);
-    const queued = statistics.get(stats.OStatsKey.QUEUED_COUNT);
-    const running = statistics.get(stats.OStatsKey.RUNNING_COUNT);
+export function updateProgressBar(ratio: number): void {
+  if (progress_indicator && ratio != lastSeenProgressRatio) {
+    progress_indicator.update_progress(ratio);
 
-    if (completed!=null && queued!=null && running!=null) {
-      const ratio: number = (completed + cache_hits) /
-                            (completed + queued + running + cache_hits);
-
-      if (ratio && ratio != lastSeenProgressRatio) {
-        progress_indicator.update_progress(ratio);
-
-        if (ratio == 1.0) {
-          stats.Counters.logAndSave();
-        }
-
-        lastSeenProgressRatio = ratio;
-      }
+    if (ratio == 1.0) {
+      stats.Counters.logAndSave();
     }
+
+    lastSeenProgressRatio = ratio;
   }
 }
-
-

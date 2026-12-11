@@ -206,6 +206,7 @@ class BoxtrailRequest<T> {
   _reject_response: (error :string) => void;
   _response: Promise<IResponse<T>>;
   _from_cache = false;
+  _arrived = false;  // Amazon sent the page (it may yet fail to convert)
 
   constructor(
     url: string,
@@ -386,6 +387,8 @@ class BoxtrailRequest<T> {
   E_Response(evt: BoxtrailResponseEvent) {
     this.check_state([base.State.SENT, base.State.DEQUEUED]);
     this.change_state(base.State.RESPONDED);
+    this._arrived = true;
+    request_log.arrived(this._request_type);
     this._scheduler.stats().increment(stats.OStatsKey.COMPLETED_COUNT);
     setTimeout(() => this.H_Convert(evt));
   }
@@ -562,8 +565,8 @@ export async function makeAsyncRequest<T>(
   const result = req.response().then(response => response.result);
   result.then(
     () => request_log.finished(
-      request_type, req._from_cache ? 'cached' : 'fetched'),
-    () => request_log.finished(request_type, 'failed'),
+      request_type, req._from_cache ? 'cached' : 'fetched', req._arrived),
+    () => request_log.finished(request_type, 'failed', req._arrived),
   );
   pending.set(key, result);
   const requests = pending;

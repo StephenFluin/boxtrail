@@ -7,6 +7,7 @@ type ControlPortMessageStatistics = {
     statistics?: Record<string, number>;
     purpose?: string;
     finish_at?: number | null;
+    phase?: string;
 }
 
 type ControlPortMessageScrapeState = {

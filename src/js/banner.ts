@@ -1,6 +1,7 @@
 /* Copyright(c) 2024 Philip Mulcahy. */
 
 import * as modal from './modal';
+import * as phases from './phases';
 import * as request_log from './request_log';
 
 const HINT =
@@ -29,6 +30,7 @@ export function addBanner(statusText?: string, fullPull = false): void {
 <p class="boxtrail_banner_status"></p>
 <p class="boxtrail_banner_timing"></p>
 <div class="boxtrail_banner_progress"></div>
+<ol class="boxtrail_banner_steps"></ol>
 <div class="boxtrail_banner_breakdown"></div>
   `;
 
@@ -65,6 +67,34 @@ export function updateTiming(text: string): void {
   }
 }
 
+// The steps of the report, with the one it's on picked out.
+export function updateSteps(steps: phases.Step[]): void {
+  const elem = document.body.querySelector('.boxtrail_banner_steps');
+  if (elem === null) {
+    return;
+  }
+
+  const marks = {done: 'Done', current: 'Now', upcoming: 'Next'};
+
+  elem.replaceChildren(...steps.map(step => {
+    const li = document.createElement('li');
+    li.className = `boxtrail_banner_step_${step.state}`;
+    if (step.state == 'current') {
+      li.setAttribute('aria-current', 'step');
+    }
+    const mark = document.createElement('span');
+    mark.className = 'boxtrail_banner_step_mark';
+    mark.textContent = marks[step.state];
+    const name = document.createElement('strong');
+    name.textContent = step.name;
+    const detail = document.createElement('span');
+    detail.className = 'boxtrail_banner_step_detail';
+    detail.textContent = step.detail;
+    li.append(name, mark, detail);
+    return li;
+  }));
+}
+
 // Shows where the report's requests are going, one row per kind of page.
 export function updateBreakdown(rows: request_log.Row[]): void {
   const elem = document.body.querySelector('.boxtrail_banner_breakdown');
@@ -79,37 +109,62 @@ export function updateBreakdown(rows: request_log.Row[]): void {
   const fmt = (n: number) => n.toLocaleString();
   const table = document.createElement('table');
   const head = table.createTHead().insertRow();
-  for (const text of ['Pages', 'Done', 'From Amazon', 'From cache']) {
+  const columns =
+    ['Pages', 'Found so far', 'From Amazon', 'From cache', 'Still to load'];
+  for (const text of columns) {
     const th = document.createElement('th');
     th.scope = 'col';
     th.textContent = text;
     head.appendChild(th);
   }
 
-  const body = table.createTBody();
-  for (const row of rows) {
-    const c = row.counts;
-    const tr = body.insertRow();
+  const addRow = (
+    section: HTMLTableSectionElement,
+    label: string,
+    c: request_log.Counts,
+  ) => {
+    const tr = section.insertRow();
     const name = document.createElement('th');
     name.scope = 'row';
-    name.textContent = row.label;
+    name.textContent = label;
     tr.appendChild(name);
-    tr.insertCell().textContent = `${fmt(request_log.done(c))} of ${fmt(c.requested)}`;
+    tr.insertCell().textContent = fmt(c.requested);
+    // Pages Amazon has sent, including ones still waiting on pages they
+    // led to. Failures are pages it didn't send, or that made no sense.
     tr.insertCell().textContent =
-      fmt(c.fetched) + (c.failed ? ` (${fmt(c.failed)} failed)` : '');
+      fmt(c.fetched + c.working) + (c.failed ? ` (${fmt(c.failed)} failed)` : '');
     // Duplicates answered by an identical request in flight never reach
     // Amazon, so they count with the cache.
     tr.insertCell().textContent = fmt(c.cached + c.shared);
+    tr.insertCell().textContent = fmt(request_log.waiting(c));
+  };
+
+  const body = table.createTBody();
+  const total: request_log.Counts = {
+    requested: 0, arrived: 0, working: 0,
+    fetched: 0, cached: 0, shared: 0, failed: 0,
+  };
+
+  for (const row of rows) {
+    addRow(body, row.label, row.counts);
+    for (const key of Object.keys(total) as (keyof request_log.Counts)[]) {
+      total[key] += row.counts[key];
+    }
+  }
+
+  if (rows.length > 1) {
+    addRow(table.createTFoot(), 'All pages', total);
   }
 
   const note = document.createElement('p');
   note.className = 'boxtrail_banner_breakdown_note';
   note.textContent =
-    'Each order needs its own detail page, and usually a payment page and ' +
-    'a tracking page per package, so a year of orders can mean several ' +
-    'hundred pages. Pages from the cache are instant. Next time, only ' +
-    'orders from the last 60 days and this year\'s order list are ' +
-    'fetched again.';
+    'Every page is either in already (from Amazon, or from the cache of ' +
+    'earlier reports, which is instant) or still to load. Order list pages ' +
+    'go first, then one order at a time. Tracking pages are only found when ' +
+    'an order\'s detail page is read, so that count grows as it goes. Next ' +
+    'time, only orders from the last 60 days and this year\'s order list ' +
+    'are fetched again.';
 
   elem.append(table, note);
 }

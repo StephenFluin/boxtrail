@@ -62,6 +62,8 @@ export class Statistics {
     // When the report should finish (epoch millis), null if that can't be
     // estimated yet. Left out by senders that don't know either way.
     finishAt?: number | null,
+    // Which step the report is on, in words, for senders that know.
+    phase?: string,
   ) {
     try {
       const s = this.transmittable();
@@ -76,6 +78,7 @@ export class Statistics {
         statistics: s,
         purpose: purpose,
         ...(finishAt !== undefined ? {finish_at: finishAt} : {}),
+        ...(phase !== undefined ? {phase} : {}),
       });
     } catch(ex) {
       console.debug('statistics.publish threw ', ex);

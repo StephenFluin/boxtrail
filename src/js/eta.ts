@@ -120,43 +120,42 @@ export type Workload = {
   counting: boolean;
 };
 
-const LIST_PAGES = 'get_page_of_headers';
 const DETAIL_PAGES = 'extractDetailPromise';
 
-// How much is left, from the requests so far. An order's payment, item and
-// tracking pages are only asked for once its detail page is in, so the
-// orders still waiting are assumed to need as many as the finished ones did.
-export function workload(rows: request_log.Row[]): Workload {
-  const outstanding = (c: request_log.Counts) =>
-    Math.max(0, c.requested - request_log.done(c));
+// Pages only asked for once an order's detail page is in.
+const FOLLOW_ON_PAGES = ['get_items', 'get_tracking_id', 'getCategoryForProduct'];
 
+// How much is left, from the requests so far. An order's item and tracking
+// pages are only asked for once its detail page is in, so the orders still
+// waiting for theirs are assumed to need as many as the others did.
+export function workload(
+  rows: request_log.Row[],
+  readingLists: boolean,
+): Workload {
   let done = 0;
   let remaining = 0;
-  let counting = false;
-  let detailsDone = 0;
-  let detailsOutstanding = 0;
+  let detailsArrived = 0;
+  let detailsWaiting = 0;
   let followOnsRequested = 0;
 
   for (const row of rows) {
     const c = row.counts;
     done += request_log.done(c);
-    remaining += outstanding(c);
+    remaining += Math.max(0, c.requested - request_log.done(c));
 
-    if (row.requestType == LIST_PAGES) {
-      counting = outstanding(c) > 0;
-    } else if (row.requestType == DETAIL_PAGES) {
-      detailsDone = request_log.done(c);
-      detailsOutstanding = outstanding(c);
-    } else {
+    if (row.requestType == DETAIL_PAGES) {
+      detailsArrived = c.arrived;
+      detailsWaiting = request_log.waiting(c);
+    } else if (FOLLOW_ON_PAGES.includes(row.requestType)) {
       followOnsRequested += c.requested;
     }
   }
 
-  if (detailsDone > 0) {
-    remaining += detailsOutstanding * (followOnsRequested / detailsDone);
+  if (detailsArrived > 0) {
+    remaining += detailsWaiting * (followOnsRequested / detailsArrived);
   }
 
-  return {done, remaining, counting};
+  return {done, remaining, counting: readingLists};
 }
 
 export type Estimate =
@@ -167,6 +166,7 @@ export type Estimate =
 
 export function estimate(
   rows: request_log.Row[],
+  readingLists: boolean,
   estimator: Estimator,
   nowMillis: number,
 ): Estimate {
@@ -174,7 +174,7 @@ export function estimate(
     return {kind: 'none'};
   }
 
-  const work = workload(rows);
+  const work = workload(rows, readingLists);
   estimator.sample(nowMillis, work.done);
 
   if (work.counting) {
@@ -203,7 +203,7 @@ export function describe(
     case 'none':
       return elapsed;
     case 'counting':
-      return `${elapsed} · time left will show once your order list is read`;
+      return `${elapsed} · time left will show once every order is found`;
     case 'estimating':
       return `${elapsed} · working out the time left`;
     case 'known': {

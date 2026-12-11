@@ -58,7 +58,8 @@ delay keeps your account well clear of Amazon's rate limits; with
 - stops if 10 pages in a row fail, which means Amazon is refusing requests
   or has signed you out.
 
-The progress panel shows the time elapsed and an estimate of the time left.
+The progress panel shows which step it's on, the time elapsed and, once every
+order has been found, an estimate of the time left.
 Keep the Amazon tab open, ideally in
 its own window (Chrome slows background tabs), and your computer awake. If
 you stop it, or it stops itself, nothing is lost: pages already fetched are
@@ -77,8 +78,12 @@ Boxtrail isn't in the Chrome Web Store yet. To install it from source:
 ## How it works
 
 The extension opens your Amazon order pages in the background, in the tab you
-started the report from, and reads them the way you would. While it works, a
-panel shows progress and how many pages came from Amazon versus the cache.
+started the report from, and reads them the way you would. It works in three
+steps: it reads your order list to find every order, loads each order's own
+pages (detail, payment and tracking) one order at a time, then builds the
+table or CSV. While it works, a panel shows the step it's on and, for each
+kind of page, how many came from Amazon, how many from the cache and how many
+are still to load.
 
 It fetches as little as it can:
 

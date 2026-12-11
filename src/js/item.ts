@@ -8,6 +8,7 @@ import * as req from './request';
 import * as settings from './settings';
 import * as strategy from './strategy';
 import * as urls from './url';
+import * as priority from './priority';
 import * as util from './util';
 
 export interface IItem extends boxtrail_entity.IEntity {
@@ -142,7 +143,7 @@ function getCategoryForProduct(
       return tidied;
     },
     scheduler,
-    '00000',  // priority
+    priority.ORDER_SHARED,
     false,  // false means results are cacheable,
     'category',
   );
