@@ -4,6 +4,7 @@
  */
 
 import * as eta from './eta';
+import * as report_needs from './report_needs';
 import * as request_log from './request_log';
 
 export type StepState = 'done' | 'current' | 'upcoming';
@@ -34,6 +35,7 @@ export function describe(
   rows: request_log.Row[],
   readingLists: boolean,
   fullPull: boolean,
+  needs: report_needs.Needs = {payments: true, tracking: true},
 ): Progress {
   const counts = (requestType: string) =>
     rows.find(r => r.requestType == requestType)?.counts;
@@ -67,9 +69,14 @@ export function describe(
     ) + ` · ${found}.`;
   }
 
-  const each =
-    'Each order needs its detail page and usually a payment page and a ' +
-    'tracking page per package.';
+  const extras = [
+    ...(needs.payments ? ['a payment page'] : []),
+    ...(needs.tracking ? ['a tracking page per package'] : []),
+  ];
+  const each = extras.length > 0
+    ? `Each order needs its detail page and usually ${extras.join(' and ')}.`
+    : 'Each order needs its detail page. Payment and tracking pages are ' +
+      'skipped: this report doesn\'t show what they hold.';
   let loadDetail: string;
 
   if (current == 1) {

@@ -36,7 +36,9 @@ sort order, for a spreadsheet.
   Amazon's side).
 - **Show category in the Items report** looks up each product's category.
   Slower, because it opens each product page.
-- **Show shipment and tracking columns.**
+- **Show shipment and tracking columns** adds delivery status, tracking link
+  and tracking number. Slower, because the tracking number means loading a
+  tracking page for every package.
 - **Delay between page loads** sets how long to wait between page loads, in
   reports and the full history export: instant, 1 second, 2 to 5 seconds or
   8 to 12 seconds. Try a longer delay if Amazon starts showing errors or
@@ -80,8 +82,9 @@ Boxtrail isn't in the Chrome Web Store yet. To install it from source:
 The extension opens your Amazon order pages in the background, in the tab you
 started the report from, and reads them the way you would. It works in three
 steps: it reads your order list to find every order, loads each order's own
-pages (detail, payment and tracking) one order at a time, then builds the
-table or CSV. While it works, a panel shows the step it's on and, for each
+pages one order at a time, then builds the table or CSV. Every order needs its
+detail page; payment pages are only loaded for the Orders report, and tracking
+pages only when the shipment and tracking columns are on. While it works, a panel shows the step it's on and, for each
 kind of page, how many came from Amazon, how many from the cache and how many
 are still to load.
 

@@ -11,6 +11,7 @@ import * as shipment from './shipment';
 import * as strategy from './strategy';
 import * as sprintf from 'sprintf-js';
 import * as priority from './priority';
+import * as report_needs from './report_needs';
 import * as util from './util';
 
 export interface IOrderDetails {
@@ -35,6 +36,9 @@ export interface IOrderDetailsAndItems {
   details: IOrderDetails;
   items: item.IItem[];
   shipments: shipment.IShipment[];
+  // Built by a report that had no use for tracking numbers, so the
+  // shipments have none.
+  tracking_skipped?: boolean;
 }
 
 export async function extractDetailPromise(
@@ -52,6 +56,7 @@ export async function extractDetailPromise(
   async function event_converter(
     evt: req.BoxtrailResponseEvent
   ): Promise<IOrderDetailsAndItems> {
+    const tracking_skipped = !report_needs.get().tracking;
     const doc = util.parseStringToDOM( evt.target.responseText );
     const url = evt.target.responseURL;
     const shipments = await shipment.get_shipments(
@@ -69,6 +74,7 @@ export async function extractDetailPromise(
         scheduler,
         context),
       shipments: shipments,
+      ...(tracking_skipped ? {tracking_skipped} : {}),
     };
   }
 
@@ -83,7 +89,13 @@ export async function extractDetailPromise(
       priority.forOrder(header.id),
       false,  // nocache=false: cached response is acceptable
       debug_context,
-      req.orderCachePolicy(header.date),
+      {
+        ...req.orderCachePolicy<IOrderDetailsAndItems>(header.date),
+        // An order saved without tracking numbers is loaded again by a
+        // report that shows them.
+        acceptCached: cached =>
+          !(report_needs.get().tracking && cached.tracking_skipped),
+      },
     );
     return details_promise;
   } catch (url) {

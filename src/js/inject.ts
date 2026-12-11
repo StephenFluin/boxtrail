@@ -20,10 +20,12 @@ import * as periods from './periods';
 import * as phases from './phases';
 import * as pageType from './page_type';
 import * as ports from './ports';
+import * as report_needs from './report_needs';
 import * as report_shell from './report_shell';
 import * as request_log from './request_log';
 import * as request_scheduler from './request_scheduler';
 import { ScrapeSnapshot, ScrapeState } from './scrape';
+import * as settings from './settings';
 import * as signin from './signin';
 import * as stats from './statistics';
 import * as throttle from './throttle';
@@ -37,6 +39,17 @@ let activeScrapeId: string | null = null;
 let activeScrapeIsFullPull = false;
 const SITE: string = urls.getSite();
 let _stats = new stats.Statistics();
+// Which of an order's extra pages the active report loads.
+let activeNeeds: report_needs.Needs = report_needs.get();
+
+async function showShipmentInfo(): Promise<boolean> {
+  try {
+    return !!(await settings.getBoolean('show_shipment_info'));
+  } catch (ex) {
+    console.warn('could not read show_shipment_info', ex);
+    return true;
+  }
+}
 
 // Clock for the active scrape: time elapsed, and for order reports an
 // estimate of the time left.
@@ -185,7 +198,8 @@ function setStatsTimeout() {
     // Only an order report has steps to describe.
     const progress = rows.length > 0
       ? phases.describe(
-        rows, request_log.readingLists(), activeScrapeIsFullPull)
+        rows, request_log.readingLists(), activeScrapeIsFullPull,
+        activeNeeds)
       : null;
 
     await _stats.publish(
@@ -288,6 +302,9 @@ async function fetchAndShowOrders(
     }
 
     resetScheduler(purpose);
+    activeNeeds = report_needs.forReport(
+      tableType, await showShipmentInfo());
+    report_needs.set(activeNeeds);
     throttle.beginScrape(
       fullPull,
       failures => void giveUpOnFullPull(scrapeId, failures),

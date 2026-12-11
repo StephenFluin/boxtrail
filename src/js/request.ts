@@ -23,6 +23,9 @@ export interface IFetcher {
 export interface CachePolicy<T> {
   maxAgeMillis?: number;
   shouldCache?: (value: T) => boolean;
+  // false: a cached result isn't good enough this time (e.g. it was saved
+  // without something this report needs), so load the page again.
+  acceptCached?: (value: T) => boolean;
 }
 
 const DAY_MILLIS = 24 * 60 * 60 * 1000;
@@ -289,7 +292,10 @@ class BoxtrailRequest<T> {
                                    this._cache_policy.maxAgeMillis,
                                  ) as (T | null | undefined);
 
-        if (cached != null) {
+        if (
+          cached != null &&
+          (this._cache_policy.acceptCached?.(cached) ?? true)
+        ) {
           return this.D_CacheHit(cached);
         }
       } catch (ex) {

@@ -86,3 +86,21 @@ describe('phases.describe', () => {
       'Order list kept from last time · 12 orders found.');
   });
 });
+
+describe('phases.describe with pages skipped', () => {
+  const rows = [
+    row('get_page_of_headers', 2, 2),
+    row('extractDetailPromise', 12, 3),
+  ];
+
+  test('names only the pages the report loads', () => {
+    const detail = (payments: boolean, tracking: boolean) =>
+      phases.describe(rows, false, true, {payments, tracking}).steps[1].detail;
+    expect(detail(true, false)).toContain(
+      'its detail page and usually a payment page.');
+    expect(detail(false, true)).toContain(
+      'its detail page and usually a tracking page per package.');
+    expect(detail(false, false)).toContain(
+      'Payment and tracking pages are skipped');
+  });
+});

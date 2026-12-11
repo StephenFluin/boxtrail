@@ -8,6 +8,7 @@ import * as request_scheduler from './request_scheduler';
 import * as strategy from './strategy';
 import * as url from './url';
 import * as priority from './priority';
+import * as report_needs from './report_needs';
 import * as util from './util';
 
 export interface ITransaction {
@@ -207,9 +208,13 @@ async function shipment_from_elem(
   site: string,
 ): Promise<IShipment> {
   const tracking_link: string = get_tracking_link(shipment_elem, site);
-  const tracking_id: string = await get_tracking_id(
-    tracking_link, order_header.id, order_header.date, scheduler);
-  const shipment_id = tracking_id != '' ?
+  // The tracking page only gives the carrier's tracking number, so it's
+  // skipped by reports that won't show one.
+  const tracking_id: string = report_needs.get().tracking
+    ? await get_tracking_id(
+      tracking_link, order_header.id, order_header.date, scheduler)
+    : '';
+  const shipment_id = tracking_link.includes('shipmentId=') ?
                       extract_shipment_id(tracking_link) :
                       '';
   const refund: string = get_refund(shipment_elem);

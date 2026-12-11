@@ -161,10 +161,13 @@ export function updateBreakdown(rows: request_log.Row[]): void {
   note.textContent =
     'Every page is either in already (from Amazon, or from the cache of ' +
     'earlier reports, which is instant) or still to load. Order list pages ' +
-    'go first, then one order at a time. Tracking pages are only found when ' +
-    'an order\'s detail page is read, so that count grows as it goes. Next ' +
-    'time, only orders from the last 60 days and this year\'s order list ' +
-    'are fetched again.';
+    'go first, then one order at a time. ' +
+    (rows.some(r => r.requestType == 'get_tracking_id')
+      ? 'Tracking pages are only found when an order\'s detail page is ' +
+        'read, so that count grows as it goes. '
+      : '') +
+    'Next time, only orders from the last 60 days and this year\'s order ' +
+    'list are fetched again.';
 
   elem.append(table, note);
 }

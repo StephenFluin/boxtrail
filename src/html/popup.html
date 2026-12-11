@@ -102,9 +102,13 @@
           </tr>
           <tr>
             <td>
-              <input type="checkbox" id="show_shipment_info"/>
+              <input type="checkbox" id="show_shipment_info"
+                     aria-describedby="show_shipment_info_hint"/>
               <label for="show_shipment_info">Show shipment and tracking
                 columns</label>
+              <p class="boxtrail_hint" id="show_shipment_info_hint">Makes
+                reports slower to build: it loads a tracking page for every
+                package.</p>
             </td>
           </tr>
           <tr>

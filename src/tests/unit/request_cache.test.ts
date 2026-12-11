@@ -278,6 +278,31 @@ describe('request.orderCachePolicy', () => {
   });
 });
 
+describe('cache policy acceptCached', () => {
+  test('a refused cached result is loaded again', async () => {
+    const execute = vi.fn(async () => ({
+      target: { responseText: 'fresh', responseURL: 'https://www.amazon.com/a' },
+    }));
+    const scheduler = makeScheduler({
+      get: vi.fn().mockResolvedValue('stale'),
+      set: vi.fn().mockResolvedValue(undefined),
+      clear: async () => {},
+      hitCount: () => 0,
+    });
+    const make = (acceptCached: (v: string) => boolean) =>
+      request.makeAsyncRequest(
+        'https://www.amazon.com/a', 'extractDetailPromise', { execute },
+        (evt) => evt.target.responseText, scheduler, '1', false, 'test',
+        { acceptCached },
+      );
+
+    expect(await make(() => true)).toBe('stale');
+    expect(execute).not.toHaveBeenCalled();
+    expect(await make(v => v != 'stale')).toBe('fresh');
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('request_log', () => {
   test('counts requests by kind and outcome', async () => {
     requestLog.reset();

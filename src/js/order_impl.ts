@@ -4,6 +4,7 @@ import * as date from './date';
 import * as order_details from './order_details';
 import * as order_header from './order_header';
 import * as pmt from './payment';
+import * as report_needs from './report_needs';
 import * as request_scheduler from './request_scheduler';
 
 export class OrderImpl {
@@ -35,9 +36,12 @@ export class OrderImpl {
       scheduler,
     );
 
-    this.payments_promise = pmt.fetch_payments(
-      scheduler,
-      this.header,
-    );
+    // Without the payment page, payments come from the detail page alone.
+    if (report_needs.get().payments) {
+      this.payments_promise = pmt.fetch_payments(
+        scheduler,
+        this.header,
+      );
+    }
   }
 }
