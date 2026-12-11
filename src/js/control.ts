@@ -5,6 +5,7 @@
 import $ from 'jquery';
 import * as eta from './eta';
 import * as settings from './settings';
+import * as throttle from './throttle';
 import * as util from './util';
 import * as git_hash from '../generated/git_hash';
 import * as periods from './periods';
@@ -428,6 +429,21 @@ async function handleYearClick(evt: JQuery.TriggeredEvent<HTMLElement, undefined
   }
 }
 
+// The "Delay between page loads" option: see throttle.ts.
+async function registerDelaySelect(): Promise<void> {
+  const select = document.getElementById(
+    throttle.SETTING_KEY) as HTMLSelectElement | null;
+  if (!select) {
+    return;
+  }
+  select.value = await throttle.delayChoice();
+  select.addEventListener('change', () => {
+    if (throttle.isDelayChoice(select.value)) {
+      void settings.storeString(throttle.SETTING_KEY, select.value);
+    }
+  });
+}
+
 // The export of every year: see throttle.ts for how it's paced.
 async function handleFullPullClick() {
   if (scraping || knownYears.length == 0) {
@@ -500,6 +516,7 @@ async function init() {
   settings.startMonitoringSettingsStorage();
   settings.initialiseUi();
   await settings.registerTableTypeRadioButtons();
+  await registerDelaySelect();
   console.log('init');
   setVersion();
   activateIdle();

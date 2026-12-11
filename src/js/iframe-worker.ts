@@ -392,10 +392,10 @@ export async function handleInstructionsResponse(msg: unknown): Promise<void> {
     case 'scrape_transactions':
       {
         const scrapeId = typedMsg.scrape_id;
-        const pageGapMillis =
-          typedMsg.full_pull && await throttle.settingEnabled()
-            ? throttle.randomGapMillis
-            : () => 0;
+        const delay = typedMsg.full_pull
+          ? await throttle.delayChoice()
+          : 'none';
+        const pageGapMillis = () => throttle.gapMillis(delay);
         let published = false;
         try {
           if (pageType.isSignInPage(document.URL)) {

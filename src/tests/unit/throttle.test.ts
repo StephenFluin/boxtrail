@@ -10,33 +10,65 @@ describe('throttle', () => {
     vi.useRealTimers();
   });
 
-  test('gaps are between 2 and 5 seconds', () => {
-    expect(throttle.randomGapMillis(() => 0)).toBe(2000);
-    expect(throttle.randomGapMillis(() => 0.999)).toBeCloseTo(4997, 0);
+  // Answers settings lookups as if this delay were chosen in the popup.
+  function chooseDelay(choice: string | undefined, legacyCheckbox = false): void {
+    vi.spyOn(settings, 'getString').mockResolvedValue(
+      choice as unknown as string);
+    vi.spyOn(settings, 'getBoolean').mockResolvedValue(legacyCheckbox);
+  }
+
+  test('each choice has its range of gaps', () => {
+    expect(throttle.gapMillis('none', () => 0.5)).toBe(0);
+    expect(throttle.gapMillis('1s', () => 0)).toBe(1000);
+    expect(throttle.gapMillis('1s', () => 0.999)).toBe(1000);
+    expect(throttle.gapMillis('2-5s', () => 0)).toBe(2000);
+    expect(throttle.gapMillis('2-5s', () => 0.999)).toBeCloseTo(4997, 0);
+    expect(throttle.gapMillis('8-12s', () => 0)).toBe(8000);
+    expect(throttle.gapMillis('8-12s', () => 0.5)).toBe(10000);
   });
 
-  test('does not wait when the setting is off', async () => {
-    vi.spyOn(settings, 'getBoolean').mockResolvedValue(false);
+  test('the old checkbox carries over until a delay is chosen', async () => {
+    chooseDelay(undefined, true);
+    expect(await throttle.delayChoice()).toBe('2-5s');
+    chooseDelay(undefined, false);
+    expect(await throttle.delayChoice()).toBe('none');
+    chooseDelay('1s', true);
+    expect(await throttle.delayChoice()).toBe('1s');
+    chooseDelay('nonsense', false);
+    expect(await throttle.delayChoice()).toBe('none');
+  });
+
+  test('does not wait when the delay is instant', async () => {
+    chooseDelay('none');
     const start = Date.now();
     await throttle.waitForTurn();
     await throttle.waitForTurn();
     expect(Date.now() - start).toBeLessThan(500);
   });
 
-  test('spaces out concurrent loads when the setting is on', async () => {
+  let spacedClock = Date.now();
+
+  test.each([
+    ['1s', [0, 1000, 2000]],
+    ['2-5s', [0, 2000, 4000]],
+    ['8-12s', [0, 8000, 16000]],
+  ])('spaces out concurrent loads with a %s delay', async (choice, expected) => {
     vi.useFakeTimers();
-    vi.spyOn(settings, 'getBoolean').mockResolvedValue(true);
-    vi.spyOn(Math, 'random').mockReturnValue(0);  // 2s gaps
+    // Pacing carries over between tests: start clear of the last one's.
+    spacedClock += 3_600_000;
+    vi.setSystemTime(spacedClock);
+    chooseDelay(choice);
+    vi.spyOn(Math, 'random').mockReturnValue(0);  // shortest gaps
 
     const started: number[] = [];
     const t0 = Date.now();
     const loads = [0, 1, 2].map(() =>
       throttle.waitForTurn().then(() => started.push(Date.now() - t0)));
 
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     await Promise.all(loads);
 
-    expect(started).toEqual([0, 2000, 4000]);
+    expect(started).toEqual(expected);
   });
 
   describe('full pull', () => {
@@ -57,10 +89,10 @@ describe('throttle', () => {
       // test far enough on that the previous test's has expired.
       testClock += 24 * 3_600_000;
       vi.setSystemTime(testClock);
-      vi.spyOn(settings, 'getBoolean').mockResolvedValue(false);
+      chooseDelay('none');
     });
 
-    test('is not paced when the setting is off', async () => {
+    test('is not paced when the delay is instant', async () => {
       throttle.beginScrape(true);
 
       const { started, done } = startLoads(3);
@@ -70,8 +102,8 @@ describe('throttle', () => {
       expect(started).toEqual([0, 0, 0]);
     });
 
-    test('is paced by the setting when it is on', async () => {
-      vi.spyOn(settings, 'getBoolean').mockResolvedValue(true);
+    test('is paced by the chosen delay', async () => {
+      chooseDelay('2-5s');
       vi.spyOn(Math, 'random').mockReturnValue(0);  // 2s gaps
       throttle.beginScrape(true);
 
@@ -123,7 +155,7 @@ describe('throttle', () => {
     });
 
     test('ending the scrape releases loads waiting for a turn', async () => {
-      vi.spyOn(settings, 'getBoolean').mockResolvedValue(true);
+      chooseDelay('2-5s');
       vi.spyOn(Math, 'random').mockReturnValue(0.5);
       throttle.beginScrape(true);
 

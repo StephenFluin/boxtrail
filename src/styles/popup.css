@@ -573,6 +573,20 @@ button.boxtrail_months_button:disabled {
   cursor: pointer;
 }
 
+#boxtrail_settings select {
+  justify-self: start;
+  font: inherit;
+  color: var(--boxtrail-text);
+  background: var(--boxtrail-raised);
+  border: 1px solid var(--boxtrail-border-strong);
+  border-radius: var(--boxtrail-radius-sm);
+  padding: 2px 4px;
+}
+
+#boxtrail_settings select + .boxtrail_hint {
+  grid-column: 1 / -1;
+}
+
 #boxtrail_settings .boxtrail_hint {
   grid-column: 2;
 }

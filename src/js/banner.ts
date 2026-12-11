@@ -10,8 +10,8 @@ const HINT =
 
 const FULL_PULL_HINT =
   'Boxtrail is working through your whole Amazon order history, which is ' +
-  'thousands of pages. This can take a long time, more so with "Slow down ' +
-  'page loads" on. Keep this tab open, ideally in ' +
+  'thousands of pages. This can take a long time, more so with a delay ' +
+  'between page loads. Keep this tab open, ideally in ' +
   'its own window, and your computer awake. The CSV downloads by itself ' +
   'when it finishes. If you stop, the pages fetched so far are kept, so ' +
   'starting again carries on from there.';

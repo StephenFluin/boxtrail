@@ -1,10 +1,10 @@
 /*
  * Pacing of Amazon page loads. Cached results are never delayed.
  *
- * - Normally loads aren't paced at all.
- * - With the "throttle_page_loads" setting on, each load starts 2-5 seconds
- *   (randomly) after the previous one, for people who would rather a report
- *   took longer than risk tripping Amazon's rate limits.
+ * - The "page_load_delay" setting says how long to leave between the start
+ *   of one load and the next: nothing, 1 second, 2-5 seconds or 8-12 seconds
+ *   (the ranges are random). The slower choices are for people who would
+ *   rather a report took longer than risk tripping Amazon's rate limits.
  * - A full history export ("full pull") is paced by the same setting. As it
  *   fetches thousands of pages in one go, it also reacts to trouble: a
  *   growing pause after each failed load, and a stop if Amazon keeps
@@ -13,9 +13,24 @@
 
 import * as settings from './settings';
 
-export const SETTING_KEY = 'throttle_page_loads';
-export const MIN_GAP_MILLIS = 2000;
-export const MAX_GAP_MILLIS = 5000;
+export const SETTING_KEY = 'page_load_delay';
+
+// The checkbox this setting replaced: on meant 2-5 seconds.
+const LEGACY_SETTING_KEY = 'throttle_page_loads';
+
+// Shortest and longest gap between page loads for each choice, in millis.
+export const DELAYS = {
+  'none': [0, 0],
+  '1s': [1000, 1000],
+  '2-5s': [2000, 5000],
+  '8-12s': [8000, 12000],
+} as const;
+
+export type DelayChoice = keyof typeof DELAYS;
+
+export function isDelayChoice(value: unknown): value is DelayChoice {
+  return typeof value == 'string' && Object.hasOwn(DELAYS, value);
+}
 
 // After the nth failed load in a row, wait n times this (up to the cap)
 // before the next one.
@@ -40,13 +55,20 @@ const wakers = new Set<() => void>();
 // Hands out turns one at a time.
 let queue: Promise<void> = Promise.resolve();
 
-// Whether the "Slow down page loads" option is on.
-export async function settingEnabled(): Promise<boolean> {
+// The delay chosen in the popup's options.
+export async function delayChoice(): Promise<DelayChoice> {
   try {
-    return !!(await settings.getBoolean(SETTING_KEY));
+    const choice = await settings.getString(SETTING_KEY);
+
+    if (isDelayChoice(choice)) {
+      return choice;
+    }
+
+    // Not chosen yet: carry over the old checkbox.
+    return await settings.getBoolean(LEGACY_SETTING_KEY) ? '2-5s' : 'none';
   } catch (ex) {
     // No chrome.storage (e.g. under test): don't throttle.
-    return false;
+    return 'none';
   }
 }
 
@@ -54,8 +76,12 @@ function between(min: number, max: number, random: () => number): number {
   return min + random() * (max - min);
 }
 
-export function randomGapMillis(random: () => number = Math.random): number {
-  return between(MIN_GAP_MILLIS, MAX_GAP_MILLIS, random);
+export function gapMillis(
+  choice: DelayChoice,
+  random: () => number = Math.random,
+): number {
+  const [min, max] = DELAYS[choice];
+  return between(min, max, random);
 }
 
 function wakeWaiters(): void {
@@ -114,7 +140,8 @@ async function takeTurn(myGeneration: number): Promise<void> {
     return;
   }
 
-  const paced = await settingEnabled();
+  const choice = await delayChoice();
+  const paced = choice != 'none';
 
   // A full pull waits out its pause after a failed load (see noteResult)
   // even with the setting off.
@@ -123,7 +150,7 @@ async function takeTurn(myGeneration: number): Promise<void> {
   }
 
   if (await sleepUntilNextStart(myGeneration) && paced) {
-    nextStartMillis = Date.now() + randomGapMillis();
+    nextStartMillis = Date.now() + gapMillis(choice);
   }
 }
 

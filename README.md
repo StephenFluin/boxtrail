@@ -37,9 +37,10 @@ sort order, for a spreadsheet.
 - **Show category in the Items report** looks up each product's category.
   Slower, because it opens each product page.
 - **Show shipment and tracking columns.**
-- **Slow down page loads** waits 2 to 5 seconds between page loads, in
-  reports and the full history export. Try it if Amazon starts showing errors
-  or asking you to sign in partway through.
+- **Delay between page loads** sets how long to wait between page loads, in
+  reports and the full history export: instant, 1 second, 2 to 5 seconds or
+  8 to 12 seconds. Try a longer delay if Amazon starts showing errors or
+  asking you to sign in partway through.
 
 ### Full history export
 
@@ -49,9 +50,9 @@ report you've chosen for every year you've ordered in, and downloads the CSV
 by itself when it finishes.
 
 A full history is thousands of page loads, so it can take a long time. It
-goes as fast as the **Slow down page loads** option allows: with it on,
-pages load 2 to 5 seconds apart, which keeps your account well clear of
-Amazon's rate limits; with it off, there is no wait. Either way it:
+goes as fast as the **Delay between page loads** option allows: a longer
+delay keeps your account well clear of Amazon's rate limits; with
+**Instant**, there is no wait. Either way it:
 
 - waits longer after each page that fails, up to 5 minutes;
 - stops if 10 pages in a row fail, which means Amazon is refusing requests
@@ -101,7 +102,7 @@ others; Amazon's pages differ by country and change often.
 - **No year buttons in the popup:** open your orders page on an Amazon site,
   make sure you're signed in, and give it a few seconds.
 - **Sign-in prompts or errors partway through:** sign out and back in to
-  Amazon, then try again with **Slow down page loads** on.
+  Amazon, then try again with a longer **Delay between page loads**.
 - **Missing or out-of-date orders:** click **Clear cache** in the popup and
   run the report again.
 - **One Amazon tab:** reports are most reliable with a single Amazon tab open.

@@ -109,14 +109,19 @@
           </tr>
           <tr>
             <td>
-              <input type="checkbox" id="throttle_page_loads"
-                     aria-describedby="throttle_page_loads_hint"/>
-              <label for="throttle_page_loads">Slow down page loads</label>
-              <p class="boxtrail_hint" id="throttle_page_loads_hint">Waits 2 to 5
-                seconds between Amazon page loads, in reports and the full
-                history export. Try it if Amazon shows errors or sign-in
-                prompts partway through. Reports take much longer;
-                already-fetched orders aren't slowed.</p>
+              <label for="page_load_delay">Delay between page loads</label>
+              <select id="page_load_delay"
+                      aria-describedby="page_load_delay_hint">
+                <option value="none">Instant</option>
+                <option value="1s">1 second</option>
+                <option value="2-5s">2 to 5 seconds</option>
+                <option value="8-12s">8 to 12 seconds</option>
+              </select>
+              <p class="boxtrail_hint" id="page_load_delay_hint">How long to
+                wait between Amazon page loads, in reports and the full
+                history export. Try a longer delay if Amazon shows errors
+                or sign-in prompts partway through. Reports take much
+                longer; already-fetched orders aren't slowed.</p>
             </td>
           </tr>
         </table>
@@ -126,8 +131,8 @@
           <p class="boxtrail_hint">Builds the report chosen above for every year
             you've ordered in, then downloads it as a CSV. That is
             thousands of pages, so it can take a long time. It goes as
-            fast as the setting above allows: turn on "Slow down page
-            loads" to stay well clear of Amazon's limits. Keep the Amazon
+            fast as the delay above allows: choose a longer one to stay
+            well clear of Amazon's limits. Keep the Amazon
             tab open and your computer awake. You can stop and start again later; pages
             already fetched are kept.</p>
           <button type="button" class="boxtrail_action boxtrail_button_quiet"
