@@ -122,6 +122,13 @@ share it. See [privacy.html](privacy.html).
 
 See [DEVELOP.md](DEVELOP.md).
 
+### Standards
+
+- **Bump the patch version with every commit.** Each commit raises the last
+  number of `version` in `package.json` by one (2.0.1 to 2.0.2), with
+  `package-lock.json` kept in step; `npm version patch --no-git-tag-version`
+  does both. The built extension takes its version from `package.json`.
+
 ## License
 
 Boxtrail is licensed under the [Apache License 2.0](LICENSE). See
