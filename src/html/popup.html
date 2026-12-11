@@ -113,10 +113,10 @@
                      aria-describedby="throttle_page_loads_hint"/>
               <label for="throttle_page_loads">Slow down page loads</label>
               <p class="boxtrail_hint" id="throttle_page_loads_hint">Waits 2 to 5
-                seconds between Amazon page loads. Try it if Amazon shows
-                errors or sign-in prompts partway through a report. Reports
-                take much longer; already-fetched orders aren't
-                slowed.</p>
+                seconds between Amazon page loads, in reports and the full
+                history export. Try it if Amazon shows errors or sign-in
+                prompts partway through. Reports take much longer;
+                already-fetched orders aren't slowed.</p>
             </td>
           </tr>
         </table>
@@ -124,11 +124,11 @@
         <details class="boxtrail_full_pull">
           <summary>Full history export</summary>
           <p class="boxtrail_hint">Builds the report chosen above for every year
-            you've ordered in, then downloads it as a CSV. To stay well
-            clear of Amazon's limits it loads about one page every 10
-            seconds, whatever the setting above says, so it is slow: around
-            100 to 150 orders an hour. Keep the Amazon tab open and your
-            computer awake. You can stop and start again later; pages
+            you've ordered in, then downloads it as a CSV. That is
+            thousands of pages, so it can take a long time. It goes as
+            fast as the setting above allows: turn on "Slow down page
+            loads" to stay well clear of Amazon's limits. Keep the Amazon
+            tab open and your computer awake. You can stop and start again later; pages
             already fetched are kept.</p>
           <button type="button" class="boxtrail_action boxtrail_button_quiet"
                   id="boxtrail_full_pull_start">Start full export</button>

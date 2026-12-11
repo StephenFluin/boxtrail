@@ -32,7 +32,7 @@ import * as urls from './url';
 let scheduler: request_scheduler.IRequestScheduler | null = null;
 let stats_timeout: NodeJS.Timeout | null = null;
 let activeScrapeId: string | null = null;
-// Whether the active scrape is a slow export of the whole order history.
+// Whether the active scrape is an export of the whole order history.
 let activeScrapeIsFullPull = false;
 const SITE: string = urls.getSite();
 let _stats = new stats.Statistics();

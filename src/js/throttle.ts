@@ -5,9 +5,8 @@
  * - With the "throttle_page_loads" setting on, each load starts 2-5 seconds
  *   (randomly) after the previous one, for people who would rather a report
  *   took longer than risk tripping Amazon's rate limits.
- * - A full history export ("full pull") fetches thousands of pages in one
- *   go, so it is paced far more gently whatever the setting says: one load
- *   every 8-12 seconds, a rest of a minute or two every 40-60 loads, a
+ * - A full history export ("full pull") is paced by the same setting. As it
+ *   fetches thousands of pages in one go, it also reacts to trouble: a
  *   growing pause after each failed load, and a stop if Amazon keeps
  *   refusing.
  */
@@ -18,12 +17,6 @@ export const SETTING_KEY = 'throttle_page_loads';
 export const MIN_GAP_MILLIS = 2000;
 export const MAX_GAP_MILLIS = 5000;
 
-export const FULL_PULL_MIN_GAP_MILLIS = 8000;
-export const FULL_PULL_MAX_GAP_MILLIS = 12000;
-export const FULL_PULL_MIN_LOADS_BEFORE_REST = 40;
-export const FULL_PULL_MAX_LOADS_BEFORE_REST = 60;
-export const FULL_PULL_MIN_REST_MILLIS = 60_000;
-export const FULL_PULL_MAX_REST_MILLIS = 120_000;
 // After the nth failed load in a row, wait n times this (up to the cap)
 // before the next one.
 export const FULL_PULL_FAILURE_BACKOFF_MILLIS = 30_000;
@@ -36,7 +29,6 @@ export const FULL_PULL_MAX_CONSECUTIVE_FAILURES = 10;
 let nextStartMillis = 0;
 
 let fullPull = false;
-let loadsBeforeRest = 0;
 let consecutiveFailures = 0;
 let onTrouble: ((consecutiveFailures: number) => void) | null = null;
 
@@ -48,7 +40,8 @@ const wakers = new Set<() => void>();
 // Hands out turns one at a time.
 let queue: Promise<void> = Promise.resolve();
 
-async function settingEnabled(): Promise<boolean> {
+// Whether the "Slow down page loads" option is on.
+export async function settingEnabled(): Promise<boolean> {
   try {
     return !!(await settings.getBoolean(SETTING_KEY));
   } catch (ex) {
@@ -63,28 +56,6 @@ function between(min: number, max: number, random: () => number): number {
 
 export function randomGapMillis(random: () => number = Math.random): number {
   return between(MIN_GAP_MILLIS, MAX_GAP_MILLIS, random);
-}
-
-export function fullPullGapMillis(random: () => number = Math.random): number {
-  return between(FULL_PULL_MIN_GAP_MILLIS, FULL_PULL_MAX_GAP_MILLIS, random);
-}
-
-function nextRestCountdown(): number {
-  return Math.round(between(
-    FULL_PULL_MIN_LOADS_BEFORE_REST,
-    FULL_PULL_MAX_LOADS_BEFORE_REST,
-    Math.random,
-  ));
-}
-
-function nextFullPullGapMillis(): number {
-  loadsBeforeRest -= 1;
-  if (loadsBeforeRest > 0) {
-    return fullPullGapMillis();
-  }
-  loadsBeforeRest = nextRestCountdown();
-  return between(
-    FULL_PULL_MIN_REST_MILLIS, FULL_PULL_MAX_REST_MILLIS, Math.random);
 }
 
 function wakeWaiters(): void {
@@ -102,7 +73,6 @@ export function beginScrape(
   fullPull = isFullPull;
   onTrouble = troubleHandler;
   consecutiveFailures = 0;
-  loadsBeforeRest = nextRestCountdown();
 }
 
 // Call when a scrape is stopped: loads waiting for a turn are released
@@ -144,14 +114,16 @@ async function takeTurn(myGeneration: number): Promise<void> {
     return;
   }
 
-  const paced = fullPull || await settingEnabled();
-  if (!paced) {
+  const paced = await settingEnabled();
+
+  // A full pull waits out its pause after a failed load (see noteResult)
+  // even with the setting off.
+  if (!paced && !fullPull) {
     return;
   }
 
-  if (await sleepUntilNextStart(myGeneration)) {
-    nextStartMillis = Date.now() +
-      (fullPull ? nextFullPullGapMillis() : randomGapMillis());
+  if (await sleepUntilNextStart(myGeneration) && paced) {
+    nextStartMillis = Date.now() + randomGapMillis();
   }
 }
 

@@ -40,7 +40,7 @@ export interface ScrapeMessage {
   start_date?: string;
   end_date?: string;
   scrape_id?: string;
-  // Slow export of the whole order history: see throttle.ts.
+  // Export of the whole order history: see throttle.ts.
   full_pull?: boolean;
 }
 

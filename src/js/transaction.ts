@@ -41,7 +41,8 @@ export async function reallyScrapeAndPublish(
   endDate: Date,
   client: string,
   scrapeId?: string,
-  // For a full history export: wait this long before each further page.
+  // For a full history export with "Slow down page loads" on: wait this
+  // long before each further page.
   pageGapMillis: () => number = () => 0,
 ): Promise<boolean> {
   const port = await getPort();

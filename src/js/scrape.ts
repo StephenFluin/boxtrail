@@ -4,9 +4,9 @@
 
 export const DEFAULT_STALE_TIMEOUT_MS = 90_000;
 
-// A full history export pauses on purpose between page loads (see
-// throttle.ts): up to a couple of minutes for a rest, and up to five after
-// failures. Allow for that, with headroom, before calling it dead.
+// A full history export pauses on purpose after failed page loads (see
+// throttle.ts), for up to five minutes. Allow for that, with headroom,
+// before calling it dead.
 export const FULL_PULL_STALE_TIMEOUT_MS = 15 * 60_000;
 
 export enum ScrapeState {
@@ -50,7 +50,7 @@ export interface ScrapeSnapshot {
   startedAt: number;
   lastHeartbeatAt: number;
   error?: string;
-  // A slow export of the whole order history, rather than an ordinary report.
+  // An export of the whole order history, rather than an ordinary report.
   fullPull?: boolean;
 }
 

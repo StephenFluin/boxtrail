@@ -428,7 +428,7 @@ async function handleYearClick(evt: JQuery.TriggeredEvent<HTMLElement, undefined
   }
 }
 
-// The slow export of every year: see throttle.ts for how it's paced.
+// The export of every year: see throttle.ts for how it's paced.
 async function handleFullPullClick() {
   if (scraping || knownYears.length == 0) {
     return;

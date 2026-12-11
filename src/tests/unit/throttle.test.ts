@@ -60,35 +60,26 @@ describe('throttle', () => {
       vi.spyOn(settings, 'getBoolean').mockResolvedValue(false);
     });
 
-    test('gaps are between 8 and 12 seconds', () => {
-      expect(throttle.fullPullGapMillis(() => 0)).toBe(8000);
-      expect(throttle.fullPullGapMillis(() => 0.5)).toBe(10000);
-      expect(throttle.fullPullGapMillis(() => 0.999)).toBeCloseTo(11996, 0);
+    test('is not paced when the setting is off', async () => {
+      throttle.beginScrape(true);
+
+      const { started, done } = startLoads(3);
+      await vi.advanceTimersByTimeAsync(0);
+      await done;
+
+      expect(started).toEqual([0, 0, 0]);
     });
 
-    test('paces loads even though the setting is off', async () => {
-      vi.spyOn(Math, 'random').mockReturnValue(0.5);  // 10s gaps
+    test('is paced by the setting when it is on', async () => {
+      vi.spyOn(settings, 'getBoolean').mockResolvedValue(true);
+      vi.spyOn(Math, 'random').mockReturnValue(0);  // 2s gaps
       throttle.beginScrape(true);
 
       const { started, done } = startLoads(3);
       await vi.advanceTimersByTimeAsync(60_000);
       await done;
 
-      expect(started).toEqual([0, 10_000, 20_000]);
-    });
-
-    test('rests for a minute or more after a run of loads', async () => {
-      vi.spyOn(Math, 'random').mockReturnValue(0);  // 8s gaps, rest after 40
-      throttle.beginScrape(true);
-
-      const { started, done } = startLoads(42);
-      await vi.advanceTimersByTimeAsync(3_600_000);
-      await done;
-
-      const gaps = started.slice(1).map((t, i) => t - started[i]);
-      expect(gaps.slice(0, 39).every(g => g === 8000)).toBe(true);
-      expect(gaps[39]).toBe(throttle.FULL_PULL_MIN_REST_MILLIS);
-      expect(gaps[40]).toBe(8000);
+      expect(started).toEqual([0, 2000, 4000]);
     });
 
     test('waits longer after each failed load', async () => {
@@ -132,6 +123,7 @@ describe('throttle', () => {
     });
 
     test('ending the scrape releases loads waiting for a turn', async () => {
+      vi.spyOn(settings, 'getBoolean').mockResolvedValue(true);
       vi.spyOn(Math, 'random').mockReturnValue(0.5);
       throttle.beginScrape(true);
 
