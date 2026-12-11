@@ -44,6 +44,10 @@
        │     │                       │
    (SUCCESS)─┴──────────<────────────╯
 
+D is taken straight from ENQUEUED, not DEQUEUED as drawn: the cache is
+checked before a request queues for a scheduler slot, so a cached result
+never waits behind page loads.
+
 */
 
 export enum State {

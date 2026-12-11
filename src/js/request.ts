@@ -272,21 +272,14 @@ class BoxtrailRequest<T> {
 
   response(): Promise<IResponse<T>> { return this._response; }
 
-  A_Enqueue(): void {
+  async A_Enqueue(): Promise<void> {
     this.check_state(base.State.NEW);
     this.change_state(base.State.ENQUEUED);
 
-    this._scheduler.schedule({
-      task: () => { return this.B_Dequeued(); },
-      priority: this._priority,
-    });
-  }
-
-  async B_Dequeued(): Promise<void> {
-    this.check_state(base.State.ENQUEUED);
-    this.change_state(base.State.DEQUEUED);
-
-    if (!this._nocache) {
+    // A cached result is answered here, without queueing for one of the
+    // scheduler's slots: those can all be held by page loads waiting out the
+    // delay between loads, and nothing from the cache should wait on that.
+    if (!this._nocache && this._scheduler.isLive()) {
       try {
         const cached = await this._scheduler
                                  .cache()
@@ -303,6 +296,15 @@ class BoxtrailRequest<T> {
       }
     }
 
+    this._scheduler.schedule({
+      task: () => { return this.B_Dequeued(); },
+      priority: this._priority,
+    });
+  }
+
+  async B_Dequeued(): Promise<void> {
+    this.check_state(base.State.ENQUEUED);
+    this.change_state(base.State.DEQUEUED);
     return this.C_Send();
   }
 
@@ -374,7 +376,7 @@ class BoxtrailRequest<T> {
   }
 
   async D_CacheHit(converted: T) {
-    this.check_state(base.State.DEQUEUED);
+    this.check_state(base.State.ENQUEUED);
     this.change_state(base.State.CACHE_HIT);
     this._from_cache = true;
     this._scheduler.stats().increment(stats.OStatsKey.CACHE_HIT_COUNT);

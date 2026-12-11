@@ -122,6 +122,56 @@ describe('request.makeAsyncRequest CachePolicy and nocache', () => {
   });
 });
 
+describe('request.makeAsyncRequest cache hits and scheduler slots', () => {
+  // A scheduler with every slot busy: it queues tasks and never runs them.
+  function makeBusyScheduler(cache: cachestuff.Cache) {
+    const queued: unknown[] = [];
+    const scheduler = {
+      ...makeScheduler(cache),
+      schedule: (task: unknown) => { queued.push(task); },
+    } as requestScheduler.IRequestScheduler;
+    return {scheduler, queued};
+  }
+
+  const fetcher: request.IFetcher = {
+    execute: async () => ({
+      target: { responseText: 'FRESH', responseURL: 'https://www.amazon.com/y' },
+    }),
+  };
+
+  function makeCache(cached: unknown): cachestuff.Cache {
+    return {
+      get: vi.fn().mockResolvedValue(cached),
+      set: vi.fn().mockResolvedValue(undefined),
+      clear: async () => {},
+      hitCount: () => 0,
+    };
+  }
+
+  test('a cached result does not wait for a slot', async () => {
+    const {scheduler, queued} = makeBusyScheduler(makeCache('CACHED'));
+
+    const result = await request.makeAsyncRequest(
+      'https://www.amazon.com/y', 'test_type', fetcher,
+      (evt) => evt.target.responseText, scheduler, '1', false, 'test');
+
+    expect(result).toBe('CACHED');
+    expect(queued).toHaveLength(0);
+    expect(scheduler.stats().get(stats.OStatsKey.CACHE_HIT_COUNT)).toBe(1);
+  });
+
+  test('a cache miss queues for a slot', async () => {
+    const {scheduler, queued} = makeBusyScheduler(makeCache(undefined));
+
+    void request.makeAsyncRequest(
+      'https://www.amazon.com/y', 'test_type', fetcher,
+      (evt) => evt.target.responseText, scheduler, '1', false, 'test');
+
+    await new Promise(r => setTimeout(r, 20));
+    expect(queued).toHaveLength(1);
+  });
+});
+
 describe('request.makeAsyncRequest in-flight sharing', () => {
   function fakeCache(): cachestuff.Cache {
     return {
